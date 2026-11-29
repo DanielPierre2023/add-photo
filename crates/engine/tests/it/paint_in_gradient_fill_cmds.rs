@@ -1,9 +1,9 @@
 //! Tests that run paint commands, moved from the engine-core `gradient_fill_cmds` tests: 2 test(s).
 
-use photocraft_engine::gradient_fill_cmds::*;
+use add_photo_engine::gradient_fill_cmds::*;
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use add_photo_engine::Session;
 
 fn session(depth: u32, background: &str) -> Session {
     let mut s = Session::new();
@@ -44,7 +44,7 @@ fn parity(depth: u32, background: &str, extra: Value, select: bool, tol: f32) {
                     p["to"] = json!([to[0] + d, to[1] + d]);
                 }
                 s.execute(if live { CREATE } else { "paint.gradient" }, p).unwrap();
-                photocraft_compose::flatten(&s.active().unwrap().doc)
+                add_photo_compose::flatten(&s.active().unwrap().doc)
             };
             let (classic, live) = (run(false), run(true));
             let mut worst = 0.0f32;

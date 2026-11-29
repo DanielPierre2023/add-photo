@@ -1,22 +1,22 @@
 //! #16345: Image › Analysis › Select Data Points draws every check box with its data point's name, and each column's
 //! title above its boxes.
 
+use add_photo_engine::analysis_cmds;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::analysis_cmds;
 use serde_json::json;
 
 use super::sources;
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<AddPhotoApp>>;
 
 fn open_dialog() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).with_context(app.ctx().clone()).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<AddPhotoApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -24,7 +24,7 @@ fn open_dialog() -> H {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    AddPhotoApp::setup_context(&h.ctx, Default::default());
     let ctx = h.ctx.clone();
     crate::menus::invoke(h.state_mut(), &ctx, "image.analysis.selectDataPoints", json!({})).unwrap();
     h.run_steps(6);

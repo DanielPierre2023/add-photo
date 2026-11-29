@@ -1,11 +1,11 @@
 //! Tests that run paint commands, moved from the engine-core `edit_menu_cmds` tests: 15 test(s).
 
 mod fade_visibility_tests {
-    use photocraft_engine::Session;
-    use photocraft_engine::edit_menu_cmds::*;
+    use add_photo_engine::Session;
+    use add_photo_engine::edit_menu_cmds::*;
     use serde_json::{Value, json};
 
-    use photocraft_doc::LayerId;
+    use add_photo_doc::LayerId;
 
     /// A command and its params, given the Background and the faded layer.
     type Step = (&'static str, fn(LayerId, LayerId) -> Value);
@@ -126,13 +126,13 @@ mod tests {
     /// Serialises the tests of this binary that purge shared caches (core's lock cannot reach across test binaries).
     static PURGE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-    use photocraft_doc::Layer;
-    use photocraft_doc::vector::Path;
-    use photocraft_engine::Session;
-    use photocraft_engine::edit_menu_cmds::*;
+    use add_photo_doc::Layer;
+    use add_photo_doc::vector::Path;
+    use add_photo_engine::Session;
+    use add_photo_engine::edit_menu_cmds::*;
     use serde_json::json;
 
-    use photocraft_doc::vector::Subpath;
+    use add_photo_doc::vector::Subpath;
 
     fn session(depth: u32) -> Session {
         let mut s = Session::new();

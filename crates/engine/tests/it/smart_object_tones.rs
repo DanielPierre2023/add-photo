@@ -1,6 +1,6 @@
-use photocraft_doc::{LayerContent, LayerId};
-use photocraft_engine::{Session, smart_cmds};
-use photocraft_raster::Surface;
+use add_photo_doc::{LayerContent, LayerId};
+use add_photo_engine::{Session, smart_cmds};
+use add_photo_raster::Surface;
 use serde_json::json;
 
 fn mean_difference(a: &Surface, b: &Surface) -> f64 {

@@ -1,11 +1,16 @@
-PhotoCraft
-Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors.
+ADD Photo
+Copyright (c) 2026 ADD Individual Solutions Ltd (modifications).
+
+ADD Photo is a modified version of PhotoCraft (https://github.com/storytold/photocraft).
+PhotoCraft: Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors.
+Changes by ADD Individual Solutions Ltd: renamed the product and its programs, folders and
+identifiers to ADD Photo; replaced the app icon with the ADD mark; removed the ArtCraft brand
+assets and community links; installs under an ADD folder and keeps version choices in ADD's own
+file; uses ADD's forks of craft-libs and craft-i18n; replaced the build workflows. ADD Photo is
+not made or endorsed by the ArtCraft Team.
+
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
-
-The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
-not open source and are not covered by the license above; their terms are in
-docs/brand/LICENSE-brand.txt.
 
 Third-party material
 
@@ -17,7 +22,7 @@ JetBrains Mono font (assets/fonts/JetBrainsMono-Regular.ttf) — SIL Open Font L
 Lucide icons (assets/icons/*.svg, except slice-knife.svg) — ISC; icons derived from Feather also MIT. See assets/icons/LICENSE-lucide.txt.
 SCOWL English word list (assets/dict/en_US-scowl-50.txt.gz) — SCOWL license. See assets/dict/LICENSE-SCOWL.txt.
 libfacedetection face detection weights and network (crates/algo/data/libfacedetection.bin, crates/algo/src/faces/cnn.rs) — BSD-3-Clause, Copyright (c) 2015-2019, Shiqi Yu, all rights reserved. See crates/algo/data/LICENSE-libfacedetection.txt.
-Interface translations (embedded at build time from storytold/craft-i18n locales/<code>/common.tsv and photocraft.tsv, at the commit in craft-i18n.rev) — MIT OR Apache-2.0, Copyright (c) 2026 ArtCraft Team and the craft-i18n contributors; the license texts are the same as LICENSE-MIT and LICENSE-APACHE. Per-language credits and provenance: https://github.com/storytold/craft-i18n/blob/main/ATTRIBUTION.md
+Interface translations (embedded at build time from DanielPierre2023/craft-i18n locales/<code>/common.tsv and add-photo.tsv (upstream storytold/craft-i18n with the product renamed), at the commit in craft-i18n.rev) — MIT OR Apache-2.0, Copyright (c) 2026 ArtCraft Team and the craft-i18n contributors; the license texts are the same as LICENSE-MIT and LICENSE-APACHE. Per-language credits and provenance: https://github.com/DanielPierre2023/craft-i18n/blob/main/ATTRIBUTION.md
 
 Builds made with craft-fonts (CRAFT_FONTS_DIR; all official releases) also embed the fonts listed in
 https://github.com/storytold/craft-fonts/blob/main/ATTRIBUTION.md (today BIZ UDPGothic, Shippori Mincho and

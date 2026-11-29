@@ -18,11 +18,11 @@ def pkg(name, path, deps=()):
 # gpu builds on compose (directly) and raster (through compose, and as a dev-dependency kind:
 # cargo metadata lists every kind in one list); ui-egui builds on gpu, so it is not an input.
 PACKAGES = [
-    pkg('photocraft-raster', 'crates/raster'),
-    pkg('photocraft-compose', 'crates/compose', ['photocraft-raster', 'serde']),
-    pkg('photocraft-gpu', 'crates/gpu', ['photocraft-compose', 'wgpu']),
-    pkg('photocraft-ui-egui', 'crates/ui-egui', ['photocraft-gpu']),
-    pkg('photocraft', 'apps/photocraft', ['photocraft-ui-egui']),
+    pkg('add-photo-raster', 'crates/raster'),
+    pkg('add-photo-compose', 'crates/compose', ['add-photo-raster', 'serde']),
+    pkg('add-photo-gpu', 'crates/gpu', ['add-photo-compose', 'wgpu']),
+    pkg('add-photo-ui-egui', 'crates/ui-egui', ['add-photo-gpu']),
+    pkg('add-photo', 'apps/add-photo', ['add-photo-ui-egui']),
 ]
 
 
@@ -38,7 +38,7 @@ class Selection(unittest.TestCase):
                 self.assertTrue(needs(path))
 
     def test_packages_built_on_gpu_skip_them(self):
-        self.assertFalse(needs('crates/ui-egui/src/canvas.rs', 'apps/photocraft/src/main.rs'))
+        self.assertFalse(needs('crates/ui-egui/src/canvas.rs', 'apps/add-photo/src/main.rs'))
 
     def test_shared_build_inputs_run_them(self):
         for path in ['Cargo.toml', 'Cargo.lock', '.config/nextest.toml', '.github/workflows/ci.yml',
@@ -48,7 +48,7 @@ class Selection(unittest.TestCase):
 
     def test_any_package_manifest_runs_them(self):
         # A feature enabled in ui-egui's manifest unifies into the workspace build gpu is tested in.
-        for path in ['crates/ui-egui/Cargo.toml', 'apps/photocraft/Cargo.toml']:
+        for path in ['crates/ui-egui/Cargo.toml', 'apps/add-photo/Cargo.toml']:
             with self.subTest(path=path):
                 self.assertTrue(needs(path))
 
@@ -64,14 +64,14 @@ class Selection(unittest.TestCase):
         self.assertFalse(needs())
 
     def test_a_nested_package_belongs_to_itself(self):
-        packages = PACKAGES + [pkg('photocraft-gpu-fuzz', 'crates/gpu/fuzz', ['photocraft-gpu'])]
+        packages = PACKAGES + [pkg('add-photo-gpu-fuzz', 'crates/gpu/fuzz', ['add-photo-gpu'])]
         self.assertFalse(needs('crates/gpu/fuzz/src/main.rs', packages=packages))
         self.assertTrue(needs('crates/gpu/src/lib.rs', packages=packages))
 
     def test_a_new_dependency_is_followed_without_editing_the_script(self):
-        packages = PACKAGES + [pkg('photocraft-new', 'crates/new')]
+        packages = PACKAGES + [pkg('add-photo-new', 'crates/new')]
         self.assertFalse(needs('crates/new/src/lib.rs', packages=packages))
-        packages[2] = pkg('photocraft-gpu', 'crates/gpu', ['photocraft-compose', 'photocraft-new'])
+        packages[2] = pkg('add-photo-gpu', 'crates/gpu', ['add-photo-compose', 'add-photo-new'])
         self.assertTrue(needs('crates/new/src/lib.rs', packages=packages))
 
     def test_windows_paths_from_cargo_metadata(self):
@@ -100,26 +100,26 @@ class Selection(unittest.TestCase):
 
     def test_a_missing_gpu_package_is_an_error(self):
         with self.assertRaises(ValueError):
-            needs('crates/ui-egui/src/canvas.rs', packages=[p for p in PACKAGES if p['name'] != 'photocraft-gpu'])
+            needs('crates/ui-egui/src/canvas.rs', packages=[p for p in PACKAGES if p['name'] != 'add-photo-gpu'])
 
 
 class NeutralSelection(unittest.TestCase):
     PACKAGES = [
-        pkg('photocraft-geom', 'crates/geom'),
-        pkg('photocraft-algo', 'crates/algo', ['photocraft-geom']),
-        pkg('photocraft-compose', 'crates/compose', ['photocraft-geom']),
-        pkg('photocraft-engine', 'crates/engine', ['photocraft-compose']),
-        pkg('photocraft-ui-egui', 'crates/ui-egui', ['photocraft-engine']),
+        pkg('add-photo-geom', 'crates/geom'),
+        pkg('add-photo-algo', 'crates/algo', ['add-photo-geom']),
+        pkg('add-photo-compose', 'crates/compose', ['add-photo-geom']),
+        pkg('add-photo-engine', 'crates/engine', ['add-photo-compose']),
+        pkg('add-photo-ui-egui', 'crates/ui-egui', ['add-photo-engine']),
     ]
 
     def skipped(self, *changed):
         return select.neutral_to_skip(list(changed), self.PACKAGES, ROOT)
 
     def test_a_change_elsewhere_skips_every_neutral_package(self):
-        self.assertEqual(self.skipped('crates/ui-egui/src/lib.rs'), ['photocraft-algo', 'photocraft-compose', 'photocraft-geom'])
+        self.assertEqual(self.skipped('crates/ui-egui/src/lib.rs'), ['add-photo-algo', 'add-photo-compose', 'add-photo-geom'])
 
     def test_a_changed_package_and_its_dependents_are_not_skipped(self):
-        self.assertEqual(self.skipped('crates/compose/src/lib.rs'), ['photocraft-algo', 'photocraft-geom'])
+        self.assertEqual(self.skipped('crates/compose/src/lib.rs'), ['add-photo-algo', 'add-photo-geom'])
         # geom is a dependency of algo and compose, so its change keeps all three.
         self.assertEqual(self.skipped('crates/geom/src/lib.rs'), [])
 
@@ -129,7 +129,7 @@ class NeutralSelection(unittest.TestCase):
                 self.assertEqual(self.skipped('crates/ui-egui/src/lib.rs', path), [])
 
     def test_documentation_only_skips_all_of_them(self):
-        self.assertEqual(self.skipped('docs/a.md'), ['photocraft-algo', 'photocraft-compose', 'photocraft-geom'])
+        self.assertEqual(self.skipped('docs/a.md'), ['add-photo-algo', 'add-photo-compose', 'add-photo-geom'])
 
 
 class TestLinuxSkip(unittest.TestCase):
@@ -137,11 +137,11 @@ class TestLinuxSkip(unittest.TestCase):
         return select.linux_to_skip(list(changed), PACKAGES, ROOT)
 
     def test_a_leaf_change_skips_what_does_not_build_on_it(self):
-        self.assertEqual(self.skipped('crates/ui-egui/src/lib.rs'), ['photocraft-compose', 'photocraft-raster'])
+        self.assertEqual(self.skipped('crates/ui-egui/src/lib.rs'), ['add-photo-compose', 'add-photo-raster'])
 
     def test_a_change_reaches_the_packages_built_on_it_but_never_skips_gpu(self):
-        self.assertEqual(self.skipped('crates/compose/src/lib.rs'), ['photocraft-raster'])
-        self.assertNotIn('photocraft-gpu', self.skipped('crates/ui-egui/src/lib.rs'))
+        self.assertEqual(self.skipped('crates/compose/src/lib.rs'), ['add-photo-raster'])
+        self.assertNotIn('add-photo-gpu', self.skipped('crates/ui-egui/src/lib.rs'))
 
     def test_shared_inputs_skip_nothing(self):
         for path in ['crates/raster/Cargo.toml', 'Cargo.lock', '.github/workflows/ci.yml']:
@@ -149,7 +149,7 @@ class TestLinuxSkip(unittest.TestCase):
                 self.assertEqual(self.skipped('crates/ui-egui/src/lib.rs', path), [])
 
     def test_documentation_only_skips_everything_but_gpu(self):
-        self.assertEqual(self.skipped('docs/a.md'), ['photocraft', 'photocraft-compose', 'photocraft-raster', 'photocraft-ui-egui'])
+        self.assertEqual(self.skipped('docs/a.md'), ['add-photo', 'add-photo-compose', 'add-photo-raster', 'add-photo-ui-egui'])
 
 
 if __name__ == '__main__':

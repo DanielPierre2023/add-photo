@@ -14,18 +14,18 @@
 
 use crate::{ImportOptions, ImportResult, IoError};
 #[cfg(not(target_arch = "wasm32"))]
+use add_photo_color::{ColorMode, PixelFormat, SampleType};
+#[cfg(not(target_arch = "wasm32"))]
+use add_photo_doc::{Artboard, Document, Group, Layer, LayerContent};
+#[cfg(not(target_arch = "wasm32"))]
+use add_photo_geom::{Rect, Size};
+use add_photo_raster::Interrupt;
+#[cfg(not(target_arch = "wasm32"))]
+use add_photo_raster::Surface;
+#[cfg(not(target_arch = "wasm32"))]
 use craft_pdf::interpret::InterpreterSettings;
 #[cfg(not(target_arch = "wasm32"))]
 use craft_pdf::raster::{self, RenderCache};
-#[cfg(not(target_arch = "wasm32"))]
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-#[cfg(not(target_arch = "wasm32"))]
-use photocraft_doc::{Artboard, Document, Group, Layer, LayerContent};
-#[cfg(not(target_arch = "wasm32"))]
-use photocraft_geom::{Rect, Size};
-use photocraft_raster::Interrupt;
-#[cfg(not(target_arch = "wasm32"))]
-use photocraft_raster::Surface;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]

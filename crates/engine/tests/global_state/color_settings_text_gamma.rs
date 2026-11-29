@@ -6,10 +6,10 @@
 //! In the `global_state` binary, beside `text_gamma.rs`: the text gamma is process-wide and would
 //! change how other tests' type layers composite.
 
-use photocraft_compose::psblend::{MAX_TEXT_GAMMA, TEXT_GAMMA, set_text_gamma, text_gamma};
-use photocraft_engine::Session;
-use photocraft_engine::color_cmds::{ColorExt, ColorSettings, MIN_TEXT_GAMMA};
-use photocraft_engine::prefs::SavedPrefsExt;
+use add_photo_compose::psblend::{MAX_TEXT_GAMMA, TEXT_GAMMA, set_text_gamma, text_gamma};
+use add_photo_engine::Session;
+use add_photo_engine::color_cmds::{ColorExt, ColorSettings, MIN_TEXT_GAMMA};
+use add_photo_engine::prefs::SavedPrefsExt;
 use serde_json::{Value, json};
 
 const CMD: &str = "edit.colorSettings";

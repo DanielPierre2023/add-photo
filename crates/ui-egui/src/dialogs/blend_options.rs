@@ -2,13 +2,13 @@
 //! Layers panel's, so a mode has one key and one shortcut everywhere. Fill, Stroke and Fade grey the modes the active
 //! document's colour mode and depth can't use (#13806, #14647).
 
+use add_photo_color::BlendMode;
 use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind, ParamResult};
 use craft::ui::runtime::env::{Label, UnitKind};
 use craft::ui::runtime::memory::{MemoryStage, SaveKey, saved_value, set_saved_value};
-use photocraft_color::BlendMode;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 
 const PRESERVE: &str = "preserveTransparency";
 
@@ -24,19 +24,19 @@ pub(crate) fn blend_param(key: &str, label: impl Into<Label>, group: bool, curre
 /// A Mode row `"mode"`, labelled `label`, opening on Normal, with the modes the active document can't use greyed
 /// (listed, never chosen). A remembered mode that is greyed opens as Normal: the framework drops a saved value that
 /// names a disabled option.
-pub(crate) fn document_mode_param(app: &PhotocraftApp, label: impl Into<Label>) -> Param {
-    let greyed = app.session.active().map_or(&[][..], |st| photocraft_engine::fill_cmds::greyed_modes(st.doc.mode, st.doc.depth));
+pub(crate) fn document_mode_param(app: &AddPhotoApp, label: impl Into<Label>) -> Param {
+    let greyed = app.session.active().map_or(&[][..], |st| add_photo_engine::fill_cmds::greyed_modes(st.doc.mode, st.doc.depth));
     blend_param("mode", label, false, BlendMode::Normal).disabled_options(greyed.iter().map(|m| m.key().to_string()))
 }
 
 /// The mode a blend row `key` holds; Normal when the field is missing or unreadable.
 pub(crate) fn blend_mode(fields: &DialogFields, key: &str) -> BlendMode {
-    fields.text(key).and_then(photocraft_engine::commands::parse_blend).unwrap_or(BlendMode::Normal)
+    fields.text(key).and_then(add_photo_engine::commands::parse_blend).unwrap_or(BlendMode::Normal)
 }
 
 /// The Blending section, Mode, Opacity (percent) and Preserve Transparency: the rows Fill and Stroke share. A
 /// `forced` Preserve Transparency ([`forced_preserve_transparency`]) shows greyed at that state and is not remembered.
-pub(crate) fn blending_rows(app: &PhotocraftApp, forced: Option<bool>) -> Vec<Param> {
+pub(crate) fn blending_rows(app: &AddPhotoApp, forced: Option<bool>) -> Vec<Param> {
     let mut preserve = Param::new(PRESERVE, tl!("Preserve Transparency"), ParamKind::bool(forced.unwrap_or(false)));
     if forced.is_some() {
         // No value enables it, so neither the user nor automation can change the target's state.
@@ -54,10 +54,10 @@ pub(crate) fn blending_rows(app: &PhotocraftApp, forced: Option<bool>) -> Vec<Pa
 /// The Preserve Transparency that Fill's or Stroke's `target` (as `edit.fill` takes it) forces: off on the Background
 /// layer or other pixels without transparency, on with Lock Transparent Pixels. `None` for other layers, masks and
 /// channels, where the box offers the remembered choice.
-pub(crate) fn forced_preserve_transparency(app: &PhotocraftApp, target: &Value) -> Option<bool> {
+pub(crate) fn forced_preserve_transparency(app: &AddPhotoApp, target: &Value) -> Option<bool> {
     let st = app.session.active()?;
     let id = st.active_layer?;
-    if photocraft_engine::channel_cmds::gray_target(&json!({ "target": target })).is_some() {
+    if add_photo_engine::channel_cmds::gray_target(&json!({ "target": target })).is_some() {
         return None;
     }
     // The Background also carries the transparency lock, so it is tested first.

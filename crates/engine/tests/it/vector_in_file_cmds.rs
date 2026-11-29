@@ -1,10 +1,10 @@
 //! Tests that run vector commands, moved from the engine-core `file_cmds` tests: 1 test(s).
 
-use photocraft_engine::Session;
+use add_photo_engine::Session;
 
-use photocraft_engine::EngineError;
+use add_photo_engine::EngineError;
 
-use photocraft_doc::{Layer, LayerContent};
+use add_photo_doc::{Layer, LayerContent};
 
 use serde_json::json;
 
@@ -16,7 +16,7 @@ fn two_files(dir: &std::path::Path) -> Result<Vec<String>, Box<dyn std::error::E
         let surf = doc.layer_mut(active.ok_or(EngineError::NoDocument)?).and_then(Layer::surface_mut).ok_or(EngineError::NoDocument)?;
         for k in 0..40 {
             let (x, y, v) = ((k * 37) % 88, (k * 23) % 66, (k % 7) as f32 / 6.0);
-            surf.fill_rect(photocraft_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
+            surf.fill_rect(add_photo_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
         }
         Ok(())
     })?;
@@ -24,7 +24,7 @@ fn two_files(dir: &std::path::Path) -> Result<Vec<String>, Box<dyn std::error::E
     let mut paths = Vec::new();
     for name in ["a_base.png", "b_shift.png"] {
         let path = dir.join(name).to_string_lossy().into_owned();
-        photocraft_engine::file_cmds::save_doc(doc, &path, None)?;
+        add_photo_engine::file_cmds::save_doc(doc, &path, None)?;
         paths.push(path);
     }
     Ok(paths)

@@ -1,8 +1,8 @@
 //! Tests that run paint commands, moved from the engine-core `edit_cmds` tests: 11 test(s).
 
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use add_photo_doc::LayerId;
+use add_photo_engine::Session;
+use add_photo_geom::Rect;
 use serde_json::json;
 
 fn active_bounds(s: &Session) -> Rect {
@@ -52,7 +52,7 @@ fn new_from_clipboard_and_paste_with_no_document() {
 /// exactly the old pixels.
 #[test]
 fn paste_damages_only_the_pasted_layer() {
-    let render = |s: &Session| photocraft_compose::render(&s.active().unwrap().doc, s.active().unwrap().doc.bounds());
+    let render = |s: &Session| add_photo_compose::render(&s.active().unwrap().doc, s.active().unwrap().doc.bounds());
     for depth in [8, 16, 32] {
         let mut s = Session::new();
         s.execute("file.new", json!({"width": 60, "height": 50, "depth": depth, "background": "white"})).unwrap();
@@ -106,7 +106,7 @@ fn mask_target_session(depth: u32) -> (Session, LayerId, LayerId) {
 /// The luminosity of `src`'s pixel at (`x`, `y`): what a paste into a mask writes there.
 fn luminosity(s: &Session, src: LayerId, x: i32, y: i32) -> f32 {
     let p = s.active().unwrap().doc.layer(src).unwrap().surface().unwrap().rgba(x, y);
-    photocraft_color::convert::rgb_to_gray([p[0], p[1], p[2]])
+    add_photo_color::convert::rgb_to_gray([p[0], p[1], p[2]])
 }
 
 fn mask_at(s: &Session, id: LayerId, x: i32, y: i32) -> f32 {
@@ -208,7 +208,7 @@ fn paste_follows_the_mask_view_and_is_placed_like_a_paste() {
     let (mut s, src, m) = mask_target_session(8);
     let lum = luminosity(&s, src, 10, 10);
     // ⌥-click the mask thumbnail: the canvas shows the mask, and pasting targets it.
-    s.execute(photocraft_engine::mask_view_cmds::ID, json!({"layer": m.0, "mode": "gray"})).unwrap();
+    s.execute(add_photo_engine::mask_view_cmds::ID, json!({"layer": m.0, "mode": "gray"})).unwrap();
     let r = s.execute("edit.paste", json!({"center": [30, 30]})).unwrap();
     assert_eq!(r["offset"], json!([20, 20]));
     assert!((mask_at(&s, m, 30, 30) - lum).abs() < 2.0 / 255.0);

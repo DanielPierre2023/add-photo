@@ -1,5 +1,5 @@
 //! The versions of what the shell's slots, the docked panels and the document area show (#16118). The shell replays
-//! a slot, and PhotoCraft's views a panel body or the document area, while its version holds and no input reaches it:
+//! a slot, and ADD Photo's views a panel body or the document area, while its version holds and no input reaches it:
 //! the frame adds its last run again instead of running every control in it. The title bar, the options bar and the
 //! status bar are the shell's versioned slots ([`title_bar`], [`options_bar`], [`status_bar`]); each panel body and
 //! the document area is a `MemoView` whose key is its version. A version covers the app data its region shows that
@@ -12,7 +12,7 @@ use std::hash::{Hash, Hasher};
 
 use craft::ui::contract::{MemoKey, MemoProps, MemoView};
 
-use super::PhotocraftApp;
+use super::AddPhotoApp;
 use crate::color_picker_ui::PickWindow;
 use crate::state::Tool;
 
@@ -22,15 +22,15 @@ struct PanelBody<'a> {
     id: &'a str,
     version: u64,
     #[memo_props(covered_by = "version", reason = "the panel's version holds everything its body shows of the app")]
-    app: &'a mut PhotocraftApp,
+    app: &'a mut AddPhotoApp,
 }
 
 /// Panel `id`'s body, replaying while [`panel`]'s version holds.
-pub(crate) fn show_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: &str) {
+pub(crate) fn show_panel(app: &mut AddPhotoApp, ui: &mut egui::Ui, id: &str) {
     let version = panel(app, id);
     let body = PanelBody { id, version, app };
     let _ =
-        MemoView::new(("photocraft.panel", id), body, |body: &mut PanelBody<'_>, ui: &mut egui::Ui| super::panel_docking::body(body.app, ui, body.id)).show(ui);
+        MemoView::new(("add_photo.panel", id), body, |body: &mut PanelBody<'_>, ui: &mut egui::Ui| super::panel_docking::body(body.app, ui, body.id)).show(ui);
 }
 
 /// The version of the options bar: every tool option (`app.ui.tool_options`, all of which the bar shows; keys, the
@@ -43,7 +43,7 @@ pub(crate) fn show_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: &str) {
 /// app hides (#12892), which a Pen drawing click by click changes with no History step (#12890). Which path is
 /// selected is already in [`version`]; the hidden path is held as its document's place, since its content can only
 /// change with the document's revision, which `version` holds too.
-pub(crate) fn options_bar(app: &PhotocraftApp) -> u64 {
+pub(crate) fn options_bar(app: &AddPhotoApp) -> u64 {
     let sessions =
         (crate::transform_tool::bar_key(app), crate::puppet_ui::bar_key(app), crate::perspective_ui::bar_key(app), crate::crop_ui::bar::bar_key(app));
     let shown = (app.ui.tool_options.revision(), super::options_bar::edit_key(app), text_target(app), crate::type_tool::families_key());
@@ -58,7 +58,7 @@ pub(crate) fn options_bar(app: &PhotocraftApp) -> u64 {
 /// render-path note, and the background redraw's and the job's progress. The readout's document values follow the
 /// active document and its revision and name the tool, which every version holds; the language its labels are in
 /// reaches the slot's view through its place.
-pub(crate) fn status_bar(app: &PhotocraftApp) -> u64 {
+pub(crate) fn status_bar(app: &AddPhotoApp) -> u64 {
     let item = MemoKey::of(&super::chrome_ui::status_item(&app.ui.chrome));
     let zoom = crate::canvas::active_view(app).map(|view| view.zoom.to_bits());
     let message = (&app.ui.status, app.ui.status_error);
@@ -69,7 +69,7 @@ pub(crate) fn status_bar(app: &PhotocraftApp) -> u64 {
 /// The version of the toolbar's footer: the colour chips' two colours, whether the active document is in Quick Mask and
 /// the screen mode the Screen Mode button shows. A shortcut changed in the keymap reaches the buttons' tooltips through
 /// the framework, which tracks the keymap a view reads.
-pub(crate) fn toolbar_footer(app: &PhotocraftApp) -> u64 {
+pub(crate) fn toolbar_footer(app: &AddPhotoApp) -> u64 {
     let quick_mask = app.session.active().is_some_and(|st| st.doc.quick_mask.is_some());
     version(app, (colours(app), quick_mask, app.ui.view.screen_mode))
 }
@@ -77,7 +77,7 @@ pub(crate) fn toolbar_footer(app: &PhotocraftApp) -> u64 {
 /// The version of the toolbar's group view, which the dock keys the toolbar's column by: the rail's slots (in the
 /// preferences, which [`version`] holds with the tool), the tools its groups remember, whether the Edit Toolbar drawer
 /// is open, and what the footer shows ([`toolbar_footer`]).
-pub(crate) fn toolbar(app: &PhotocraftApp) -> u64 {
+pub(crate) fn toolbar(app: &AddPhotoApp) -> u64 {
     version(app, (toolbar_footer(app), &app.ui.group_tools, app.ui.toolbar_drawer))
 }
 
@@ -86,7 +86,7 @@ pub(crate) fn toolbar(app: &PhotocraftApp) -> u64 {
 /// menu keys (F10, Alt, Alt+letter), which a dialog or the shortcut recorder holds back: a dialog closed with Escape
 /// runs no command, and the bar registers for the keys again only when it runs. An open menu is an overlay, so the
 /// view runs while one is shown.
-pub(crate) fn title_bar(app: &PhotocraftApp) -> u64 {
+pub(crate) fn title_bar(app: &AddPhotoApp) -> u64 {
     let (gate, _) = crate::menus::menu_gate(app);
     let keys = (gate.modal, gate.recording_shortcut);
     version(app, (super::title_bar::title_text(app), crate::i18n::current().code(), app.services.native_menu.is_none(), keys))
@@ -107,7 +107,7 @@ pub(crate) fn title_bar(app: &PhotocraftApp) -> u64 {
 /// Character and Paragraph show the type defaults, and they and Properties the values at the caret or selection of the
 /// type being edited, which Glyphs inserts at; Character, Properties and Glyphs list the font families
 /// ([`families_key`](crate::type_tool::families_key)). Every other panel shows only what every version holds.
-pub(crate) fn panel(app: &PhotocraftApp, id: &str) -> u64 {
+pub(crate) fn panel(app: &AddPhotoApp, id: &str) -> u64 {
     match id {
         "navigator" => version(app, (view(app), adjustment_preview(app))),
         "layers" => {
@@ -136,7 +136,7 @@ pub(crate) fn panel(app: &PhotocraftApp, id: &str) -> u64 {
 }
 
 /// The version of a panel in the dock whose body does not show: its title and icon, which every version holds.
-pub(crate) fn hidden_panel(app: &PhotocraftApp) -> u64 {
+pub(crate) fn hidden_panel(app: &AddPhotoApp) -> u64 {
     version(app, ())
 }
 
@@ -150,11 +150,11 @@ pub(crate) fn hidden_panel(app: &PhotocraftApp) -> u64 {
 /// panel and the options bar through [`view`] and [`bar_view`], the status bar in its own props), so it need not count as a command run
 /// and run every panel body in the next frame (#15493). While an action is recorded it counts: the Actions panel lists
 /// the step it records.
-pub(crate) fn changes_only_the_view(app: &PhotocraftApp, id: &str) -> bool {
+pub(crate) fn changes_only_the_view(app: &AddPhotoApp, id: &str) -> bool {
     crate::shortcut_dispatch::is_view_command(id) && app.session.recording.target.is_none()
 }
 
-fn version(app: &PhotocraftApp, extra: impl Hash) -> u64 {
+fn version(app: &AddPhotoApp, extra: impl Hash) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     app.commands_run.hash(&mut hasher);
     app.session.prefs.settings_rev().hash(&mut hasher);
@@ -187,36 +187,36 @@ fn serialized(value: &impl serde::Serialize) -> u64 {
 }
 
 /// The brush and its presets, for the options bar: their revisions move with every change of either.
-fn brush(app: &PhotocraftApp) -> (u64, u64) {
+fn brush(app: &AddPhotoApp) -> (u64, u64) {
     (app.session.tools.brush_rev, app.session.tools.presets_rev)
 }
 
 /// The Type tool's defaults for new type, for the panels that show them with no type target: an edit in one of them
 /// with nothing targeted changes the defaults and runs no command.
-fn type_defaults(app: &PhotocraftApp) -> impl Hash + '_ {
+fn type_defaults(app: &AddPhotoApp) -> impl Hash + '_ {
     let o = &app.ui.tool_options;
     (&o.type_font, &o.type_style, o.type_size.to_bits(), &o.type_aa, &o.type_align, &o.type_direction, &o.type_style_defaults)
 }
 
 /// The adjustment preview the Histogram counts while it shows: an adjustment layer's Properties drag (its proposed
 /// values) or an Image › Adjustments dialog's preview. Both change on every move with no command until the release.
-fn adjustment_preview(app: &PhotocraftApp) -> impl Hash + '_ {
+fn adjustment_preview(app: &AddPhotoApp) -> impl Hash + '_ {
     (app.live_adjust.as_ref(), crate::adjust_preview::shown_key(app))
 }
 
 /// The histograms the Histogram panel shows, by when each landed: a worker lands one with no command or revision.
-fn histograms(app: &PhotocraftApp) -> [Option<u64>; 2] {
+fn histograms(app: &AddPhotoApp) -> [Option<u64>; 2] {
     [app.doc_hist.as_ref().map(|h| h.at.to_bits()), app.doc_hist_preview.as_ref().map(|h| h.at.to_bits())]
 }
 
 /// The caret and selection of the type being edited: the type members show the values there, and a click, a drag or an
 /// arrow key on the canvas moves them without a command.
-fn text_target(app: &PhotocraftApp) -> Option<(u64, Option<u64>, usize, usize)> {
+fn text_target(app: &AddPhotoApp) -> Option<(u64, Option<u64>, usize, usize)> {
     app.ui.text_edit.as_ref().map(|edit| (edit.layer, edit.document, edit.caret, edit.anchor))
 }
 
 /// The foreground and background colours, for the bars and panels that show them.
-fn colours(app: &PhotocraftApp) -> [u32; 8] {
+fn colours(app: &AddPhotoApp) -> [u32; 8] {
     let tools = &app.session.tools;
     let mut bits = [0; 8];
     for (bit, channel) in bits.iter_mut().zip(tools.foreground.iter().chain(&tools.background)) {
@@ -227,7 +227,7 @@ fn colours(app: &PhotocraftApp) -> [u32; 8] {
 
 /// The part of the active document's view the options bar shows: the Zoom tool's bar the zoom, the Rotate View tool's
 /// the rotation, every other tool's none (the Hand tool's bar has no view field).
-fn bar_view(app: &PhotocraftApp) -> Option<u64> {
+fn bar_view(app: &AddPhotoApp) -> Option<u64> {
     let view = crate::canvas::active_view(app)?;
     match app.ui.tool {
         Tool::Zoom => Some(view.zoom.to_bits()),
@@ -237,7 +237,7 @@ fn bar_view(app: &PhotocraftApp) -> Option<u64> {
 }
 
 /// The active document's view as the canvas showed it: its zoom, centre and turn.
-fn view(app: &PhotocraftApp) -> Option<[u64; 5]> {
+fn view(app: &AddPhotoApp) -> Option<[u64; 5]> {
     crate::canvas::active_view(app)
         .map(|view| [view.zoom.to_bits(), view.center.x.to_bits(), view.center.y.to_bits(), view.rotation.to_bits(), u64::from(view.flip_x)])
 }
@@ -247,17 +247,17 @@ fn view(app: &PhotocraftApp) -> Option<[u64; 5]> {
 struct CanvasSlot<'a> {
     version: u64,
     #[memo_props(covered_by = "version", reason = "the canvas version holds everything the document area shows of the app")]
-    app: &'a mut PhotocraftApp,
+    app: &'a mut AddPhotoApp,
     #[memo_props(covered_by = "version", reason = "the document area's one drawing function, the same in every pass")]
-    show: fn(&mut PhotocraftApp, &mut egui::Ui),
+    show: fn(&mut AddPhotoApp, &mut egui::Ui),
 }
 
 /// The document area's tabs and documents in `ui`, replaying while [`canvas`] holds. `show` draws them; the per-pass
 /// work around them runs before, outside the view (`canvas::document_area`).
-pub(crate) fn show_canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, show: fn(&mut PhotocraftApp, &mut egui::Ui)) {
+pub(crate) fn show_canvas(app: &mut AddPhotoApp, ui: &mut egui::Ui, show: fn(&mut AddPhotoApp, &mut egui::Ui)) {
     let version = canvas(app);
-    let _ = MemoView::new("photocraft.canvas", CanvasSlot { version, app, show }, |slot: &mut CanvasSlot<'_>, ui: &mut egui::Ui| (slot.show)(slot.app, ui))
-        .show(ui);
+    let _ =
+        MemoView::new("add_photo.canvas", CanvasSlot { version, app, show }, |slot: &mut CanvasSlot<'_>, ui: &mut egui::Ui| (slot.show)(slot.app, ui)).show(ui);
 }
 
 /// The version of the document area, which keys its view and, through `DockPanels::content`, the docked tree it sits
@@ -272,7 +272,7 @@ pub(crate) fn show_canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, show: fn(&
 /// and their progress; the Batch input shown in place of the documents; the display the window is on; and the blocks a background redraw has landed
 /// (`background_redraw::poll`). A run that waits for work of its own (a preview worker, a tile stream) asks for its
 /// next pass through the framework, which runs the view then.
-pub(crate) fn canvas(app: &PhotocraftApp) -> u64 {
+pub(crate) fn canvas(app: &AddPhotoApp) -> u64 {
     let ui = &app.ui;
     let documents: Vec<(u64, u64, bool)> = app.session.documents().iter().map(|st| (st.doc.id.0, st.revision, st.is_dirty())).collect();
     let views: Vec<_> = ui.views.iter().chain(ui.window_views.values()).map(view_key).collect();
@@ -349,8 +349,8 @@ mod tests {
     /// edits one leaves the rest replaying; a version that missed one would replay a stale bar or panel.
     #[test]
     fn what_a_region_shows_moves_only_its_version() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
-        let regions = |app: &PhotocraftApp| -> Vec<(&'static str, u64)> {
+        let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), Default::default());
+        let regions = |app: &AddPhotoApp| -> Vec<(&'static str, u64)> {
             let mut all: Vec<(&'static str, u64)> = [
                 "layers",
                 "history",
@@ -374,7 +374,7 @@ mod tests {
             all.extend([("optionsBar", options_bar(app)), ("titleBar", title_bar(app)), ("statusBar", status_bar(app))]);
             all
         };
-        let moved = |app: &mut PhotocraftApp, change: &dyn Fn(&mut PhotocraftApp)| -> Vec<&'static str> {
+        let moved = |app: &mut AddPhotoApp, change: &dyn Fn(&mut AddPhotoApp)| -> Vec<&'static str> {
             let before = regions(app);
             change(app);
             regions(app).into_iter().zip(before).filter(|((_, now), (_, was))| now != was).map(|((id, _), _)| id).collect()
@@ -401,11 +401,11 @@ mod tests {
         app.ui.text_edit = Some(edit(0));
         let caret = moved(&mut app, &|app| app.ui.text_edit = Some(edit(2)));
         assert_eq!(caret, ["properties", "character", "paragraph", "glyphs", "optionsBar"], "the caret moved in the type being edited");
-        assert_eq!(moved(&mut app, &|app| app.canvas_hover_layer = Some(photocraft_doc::LayerId(1))), ["layers"], "the Move tool's rollover on the canvas");
-        let preview = moved(&mut app, &|app| app.live_adjust = Some((photocraft_doc::LayerId(1), serde_json::json!({"brightness": 10}))));
+        assert_eq!(moved(&mut app, &|app| app.canvas_hover_layer = Some(add_photo_doc::LayerId(1))), ["layers"], "the Move tool's rollover on the canvas");
+        let preview = moved(&mut app, &|app| app.live_adjust = Some((add_photo_doc::LayerId(1), serde_json::json!({"brightness": 10}))));
         assert_eq!(preview, ["navigator", "histogram"], "an adjustment layer's live preview");
         let landed = moved(&mut app, &|app| {
-            let key = crate::histogram_panel::HistKey { doc: photocraft_doc::DocId(1), revision: 0, source: 0, preview: 0, max_level: 0 };
+            let key = crate::histogram_panel::HistKey { doc: add_photo_doc::DocId(1), revision: 0, source: 0, preview: 0, max_level: 0 };
             app.doc_hist = Some(crate::histogram_panel::PanelHist { key, at: 30.0, hist: Default::default() });
         });
         assert_eq!(landed, ["histogram"], "a histogram the worker landed");
@@ -416,7 +416,7 @@ mod tests {
     /// the engine runs directly is no counted command: the Layers panel's version still moves, so it shows the new rows.
     #[test]
     fn a_disclosure_toggle_moves_the_layers_version() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), Default::default());
         app.session.execute("file.new", serde_json::json!({"width": 100, "height": 100})).unwrap();
         let layer = app.session.execute("layer.new.layer", serde_json::json!({})).unwrap()["layer"].as_u64().unwrap();
         app.session.execute("layer.layerStyle.dropShadow", serde_json::json!({"layer": layer})).unwrap();
@@ -429,9 +429,9 @@ mod tests {
     /// canvas set them without a command).
     #[test]
     fn the_tool_and_the_target_move_every_version() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
-        let all = |app: &PhotocraftApp| (options_bar(app), panel(app, "layers"), title_bar(app));
-        let every = |app: &mut PhotocraftApp, name: &str, change: &dyn Fn(&mut PhotocraftApp)| {
+        let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), Default::default());
+        let all = |app: &AddPhotoApp| (options_bar(app), panel(app, "layers"), title_bar(app));
+        let every = |app: &mut AddPhotoApp, name: &str, change: &dyn Fn(&mut AddPhotoApp)| {
             let before = all(app);
             change(app);
             let after = all(app);
@@ -441,7 +441,7 @@ mod tests {
         every(&mut app, "the layer mask targeted", &|app| app.ui.mask_target = true);
         every(&mut app, "a path selected", &|app| app.ui.selected_path = Some("work".into()));
         every(&mut app, "a preference written", &|app| {
-            app.session.prefs.edit(|p| p.general.image_interpolation = photocraft_engine::prefs::Interpolation::Nearest)
+            app.session.prefs.edit(|p| p.general.image_interpolation = add_photo_engine::prefs::Interpolation::Nearest)
         });
     }
 
@@ -450,7 +450,7 @@ mod tests {
     /// versions (#15493). While an action is recorded it is one, because the Actions panel lists the step.
     #[test]
     fn a_view_command_is_no_command_run_unless_an_action_is_recorded() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), Default::default());
         let ctx = egui::Context::default();
         let before = (app.commands_run, panel(&app, "layers"), panel(&app, "history"));
         let fired = crate::blend_keys::test_fired(craft::ui::canvas::ViewCommands::ZoomIn.into());
@@ -467,7 +467,7 @@ mod tests {
 
     #[test]
     fn the_language_moves_the_title_bar() {
-        let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let app = AddPhotoApp::new(add_photo_engine::Session::new(), Default::default());
         if crate::i18n::needs_catalogs() {
             let before = title_bar(&app);
             let fr = crate::i18n::Lang::from_code("fr").expect("registered language");
@@ -480,7 +480,7 @@ mod tests {
     /// Slice and panel commands change what a slot shows without going through `menus::invoke`.
     #[test]
     fn a_fired_command_moves_every_version() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), Default::default());
         let before = (options_bar(&app), panel(&app, "layers"), title_bar(&app));
         let fired = crate::blend_keys::test_fired(craft::draw::ui::artboard::ArtboardCommand::AddNew.into());
         crate::shortcut_dispatch::run_fired(&mut app, &egui::Context::default(), &[fired]);

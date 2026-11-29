@@ -1,9 +1,9 @@
 use super::{
-    DocId, PhotocraftApp, Value, actions, canvas, delete_layer_prompt, gpu_canvas, jobs_ui, json, mask_trash_prompt, notices, panel_docking, smart_svg_ui,
-    state, transform_tool, type_transform, vector_ui,
+    AddPhotoApp, DocId, Value, actions, canvas, delete_layer_prompt, gpu_canvas, jobs_ui, json, mask_trash_prompt, notices, panel_docking, smart_svg_ui, state,
+    transform_tool, type_transform, vector_ui,
 };
 
-impl PhotocraftApp {
+impl AddPhotoApp {
     /// Run an engine command, reporting errors in the status bar.
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
         let params = if id == "select.findLayers" { crate::layer_filter_ui::find::params_for_run(self, params) } else { params };
@@ -35,7 +35,7 @@ impl PhotocraftApp {
         // ⌘2 after the mask was targeted goes back to the layer's pixels.
         if result.is_ok() && id.starts_with("channel.target") {
             if let Some(t) = self.session.active().map(|st| st.channel_view.target) {
-                use photocraft_engine::channel_cmds::ChannelTarget;
+                use add_photo_engine::channel_cmds::ChannelTarget;
                 self.ui.mask_target = t == ChannelTarget::LayerMask;
                 self.ui.vector_mask_target = t == ChannelTarget::VectorMask;
             }
@@ -78,7 +78,7 @@ impl PhotocraftApp {
         // (#5667): History reads the transform (or Place Embedded), then New Layer. Only for a
         // command that can run; a transform refused or still being applied keeps the box open and
         // the command doesn't run.
-        if photocraft_engine::PRECHECKED.contains(&id) && self.ui.transform.is_some() {
+        if add_photo_engine::PRECHECKED.contains(&id) && self.ui.transform.is_some() {
             // Bad params or a command that can't run leave the box as it is.
             self.session.precheck(id, &params).map_err(|e| e.to_string())?;
             transform_tool::commit(self);
@@ -193,7 +193,7 @@ impl PhotocraftApp {
         ) && on_active_layer;
         let r = if id == "actions.play" {
             actions::play(self, &params)
-        } else if photocraft_engine::actions_cmds::shell_view_command(id) {
+        } else if add_photo_engine::actions_cmds::shell_view_command(id) {
             actions::runner::run_view(self, id, params)
         } else {
             jobs_ui::run(self, id, params)
@@ -221,14 +221,14 @@ impl PhotocraftApp {
                 }
             }
             Err(e) => {
-                if id == "file.scripts.imageProcessor" && e == "There were no source files that could be opened by PhotoCraft." {
+                if id == "file.scripts.imageProcessor" && e == "There were no source files that could be opened by ADD Photo." {
                     crate::dialogs::alerts::alert(self, e.clone());
                 }
                 self.ui.status = translated_refusal(e).map_or_else(|| e.clone(), |reason| tl!(reason).into());
                 self.ui.status_error = true;
                 // The reference application refuses a locked type layer (#14499) and a missing
                 // replacement file (#14500) with an alert; the alert names no layer or file.
-                let alert = [photocraft_engine::DATA_SET_LAYER_LOCKED, photocraft_engine::DATA_SET_FILE_MISSING]
+                let alert = [add_photo_engine::DATA_SET_LAYER_LOCKED, add_photo_engine::DATA_SET_FILE_MISSING]
                     .into_iter()
                     .find(|a| e == *a || e.strip_prefix(a).is_some_and(|rest| rest.starts_with(" (")));
                 if id == "image.applyDataSet"
@@ -442,7 +442,7 @@ const ADDS_LAYER_MASK: [&str; 5] = [
 /// Contrast's hidden and empty layer alerts (#14359), alone or as a greyed command's reason. The
 /// command's own error keeps the English text for automation.
 fn translated_refusal(error: &str) -> Option<&'static str> {
-    use photocraft_engine::adjust_cmds::{BRIGHTNESS_CONTRAST_EMPTY, BRIGHTNESS_CONTRAST_UNAVAILABLE};
+    use add_photo_engine::adjust_cmds::{BRIGHTNESS_CONTRAST_EMPTY, BRIGHTNESS_CONTRAST_UNAVAILABLE};
     [BRIGHTNESS_CONTRAST_UNAVAILABLE, BRIGHTNESS_CONTRAST_EMPTY]
         .into_iter()
         .find(|reason| error == *reason || error.strip_suffix(reason).is_some_and(|rest| rest.ends_with(": ")))
@@ -455,7 +455,7 @@ mod image_processor_empty_source_tests {
     #[test]
     fn confirming_image_processor_with_no_source_replaces_the_form_with_an_alert() {
         let input = tempfile::tempdir().unwrap();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         crate::menus::invoke(&mut app, &ctx, "file.scripts.imageProcessor", json!({})).unwrap();
         let id = app.framework.dialogs.stack().top().unwrap();
@@ -466,7 +466,7 @@ mod image_processor_empty_source_tests {
         crate::dialogs::confirm(&mut app, &ctx, id).unwrap();
         assert!(app.framework.dialogs.get_dyn(id).is_none());
         assert_eq!(crate::dialogs::alerts::alerts(&app).len(), 1);
-        assert_eq!(app.ui.status, "There were no source files that could be opened by PhotoCraft.");
+        assert_eq!(app.ui.status, "There were no source files that could be opened by ADD Photo.");
         assert!(!output.exists());
     }
 }

@@ -4,11 +4,11 @@
 //! Reserve the sum of all possible retained tiles and the largest workspace, without credit
 //! for pruning or tile sharing. Reserving before any worker starts makes scheduling irrelevant.
 
+use add_photo_geom::TILE_SIZE;
 use craft_psd::{
     PsdFile,
     layer::{CHANNEL_REAL_USER_MASK, CHANNEL_USER_MASK, Rect},
 };
-use photocraft_geom::TILE_SIZE;
 
 use crate::IoError;
 

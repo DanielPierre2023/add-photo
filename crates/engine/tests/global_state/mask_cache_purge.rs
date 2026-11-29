@@ -1,12 +1,12 @@
 //! The global mask cache is isolated from parallel unit tests; the tests that count it take turns.
 use std::sync::Arc;
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_compose::masks;
-use photocraft_doc::{Layer, LayerMask};
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use add_photo_color::{ColorMode, PixelFormat, SampleType};
+use add_photo_compose::masks;
+use add_photo_doc::{Layer, LayerMask};
+use add_photo_engine::Session;
+use add_photo_geom::Rect;
+use add_photo_raster::Surface;
 use serde_json::json;
 
 #[test]

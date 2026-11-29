@@ -7,10 +7,10 @@ use craft::theme::Srgba;
 use craft::ui::contract::{Bind, MemoProps, MemoView, Outbox};
 use serde_json::json;
 
-use super::PhotocraftApp;
+use super::AddPhotoApp;
 
 /// The Color tab: the panel in the view its panel menu picked (#6000).
-pub(crate) fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn panel(app: &mut AddPhotoApp, ui: &mut egui::Ui) {
     let colors = [srgba(app.session.tools.foreground), srgba(app.session.tools.background)];
     let mut sent = Vec::new();
     let props =
@@ -76,7 +76,7 @@ fn color_view(props: &mut ColorProps<'_>, ui: &mut egui::Ui) {
 /// One edit of a colour: `tools.setColors` under the gesture's coalesce key, so a drag or a
 /// typed value is one history step; a new foreground recolours what is selected. A colour equal
 /// to the current one runs nothing, so it leaves no empty history step.
-fn set_color(app: &mut PhotocraftApp, target: PanelTarget, event: &EditEvent<PickedColor>) {
+fn set_color(app: &mut AddPhotoApp, target: PanelTarget, event: &EditEvent<PickedColor>) {
     let Some(picked) = event.landed() else { return };
     let c = picked.color;
     let now = match target {
@@ -116,7 +116,7 @@ pub(crate) fn srgba(c: [f32; 4]) -> Srgba {
 
 /// Runs a Color panel menu command on the panel state; Copy Color as HTML and Copy Color's Hex
 /// Code return the clipboard text of the edited colour.
-pub(crate) fn run_menu_command(app: &mut PhotocraftApp, command: ColorPanelCommand) -> Option<String> {
+pub(crate) fn run_menu_command(app: &mut AddPhotoApp, command: ColorPanelCommand) -> Option<String> {
     let tools = &app.session.tools;
     let edited = srgba(if app.ui.color_panel.panel.background { tools.background } else { tools.foreground });
     // Photoshop's layout has no Invert, Complement or Create New Swatch rows, and a mode is set on the state itself:

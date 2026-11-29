@@ -3,7 +3,7 @@
 //! The kinds it offers, which of them a document's colour mode and bit depth grey out, and the
 //! starting values a new layer gets, as measured in the reference application.
 
-use photocraft_doc::{Adjustment, ColorMode, Layer, LayerContent, LayerMask, SampleType};
+use add_photo_doc::{Adjustment, ColorMode, Layer, LayerContent, LayerMask, SampleType};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -198,7 +198,7 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
     brush.color = fg;
     brush.color_cmyk = None;
     brush.erase = false;
-    brush.mode = photocraft_color::BlendMode::Normal;
+    brush.mode = add_photo_color::BlendMode::Normal;
     brush.behind = false;
     let zoom = q.get("zoom").and_then(Value::as_f64).filter(|z| z.is_finite() && *z > 0.0).unwrap_or(1.0) as f32;
 
@@ -217,13 +217,13 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
             // The selection becomes the mask and goes away; the stroke adds to it unclipped.
             let (mut mask, revealed) = match selection_mask(doc)? {
                 Some(mask) => {
-                    let revealed = doc.selection.take().map_or(photocraft_geom::Rect::EMPTY, |sel| sel.content_bounds());
+                    let revealed = doc.selection.take().map_or(add_photo_geom::Rect::EMPTY, |sel| sel.content_bounds());
                     (mask, revealed)
                 }
-                None => (mask_at_depth(LayerMask::hide_all(), doc.depth)?, photocraft_geom::Rect::EMPTY),
+                None => (mask_at_depth(LayerMask::hide_all(), doc.depth)?, add_photo_geom::Rect::EMPTY),
             };
             let clip = doc.bounds().union(&mask.surface.tile_bounds());
-            let painted = photocraft_paint::render_stroke_clipped(&mut mask.surface, &brush, &pts, None, false, zoom, Some(clip));
+            let painted = add_photo_paint::render_stroke_clipped(&mut mask.surface, &brush, &pts, None, false, zoom, Some(clip));
             l.mask = Some(mask);
             let id = crate::layer_place::insert_new(doc, *active, l, crate::layer_place::Place::Auto);
             *active = Some(id);

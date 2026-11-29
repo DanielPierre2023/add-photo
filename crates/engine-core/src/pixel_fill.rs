@@ -1,10 +1,10 @@
 //! Filling and blending pixels into a surface: Edit › Fill's compositing, which Edit › Clear,
 //! Edit › Stroke, pastes into masks and channels, a floating selection and the painting tools share.
 
-use photocraft_color::{BlendMode, ColorMode, SampleType};
-use photocraft_doc::Document;
-use photocraft_geom::{Rect, TILE_SIZE};
-use photocraft_raster::{Surface, from_rgba_into, to_rgba};
+use add_photo_color::{BlendMode, ColorMode, SampleType};
+use add_photo_doc::Document;
+use add_photo_geom::{Rect, TILE_SIZE};
+use add_photo_raster::{Surface, from_rgba_into, to_rgba};
 
 use crate::{EngineError, Result};
 
@@ -68,7 +68,7 @@ impl Source {
 
 /// `source`'s opaque colour as samples of `fmt` (alpha last, as in [`from_rgba_into`]), or `None`
 /// for a source that is not one colour. A CMYK pick keeps its inks in a CMYK target.
-pub fn encode_color(fmt: &photocraft_color::PixelFormat, source: &Source, enc: &mut [f32; 8]) -> Option<usize> {
+pub fn encode_color(fmt: &add_photo_color::PixelFormat, source: &Source, enc: &mut [f32; 8]) -> Option<usize> {
     let (rgba, cmyk) = match source {
         Source::Color(c) if c[3] >= 1.0 => (*c, None),
         Source::Cmyk { rgba, cmyk } => (*rgba, Some(*cmyk)),
@@ -76,7 +76,7 @@ pub fn encode_color(fmt: &photocraft_color::PixelFormat, source: &Source, enc: &
     };
     let n = from_rgba_into(fmt, rgba, enc);
     if let Some(k) = cmyk
-        && fmt.mode == photocraft_color::ColorMode::Cmyk
+        && fmt.mode == add_photo_color::ColorMode::Cmyk
     {
         enc[..4].copy_from_slice(&k);
     }
@@ -200,15 +200,15 @@ pub fn blend_into(surf: &mut Surface, area: Rect, source: &Source, sel: Option<&
 
 /// The selection's coverage over one tile (its channel 0).
 pub struct Mask<'a> {
-    bytes: Option<photocraft_raster::TileBytes<'a>>,
+    bytes: Option<add_photo_raster::TileBytes<'a>>,
     default: &'a [u8],
-    fmt: photocraft_color::PixelFormat,
+    fmt: add_photo_color::PixelFormat,
     origin: Rect,
 }
 
 impl<'a> Mask<'a> {
     /// `sel` over the tile at `tc` (its default pixel where it has no tile there).
-    pub fn of(sel: &'a Surface, tc: photocraft_geom::TileCoord) -> Self {
+    pub fn of(sel: &'a Surface, tc: add_photo_geom::TileCoord) -> Self {
         Mask { bytes: sel.tile(tc).map(|t| t.bytes()), default: sel.default_bytes(), fmt: sel.format(), origin: tc.rect() }
     }
     pub fn at(&self, x: i32, y: i32) -> f32 {
@@ -216,7 +216,7 @@ impl<'a> Mask<'a> {
         let bpp = self.fmt.bytes_per_pixel();
         // A default-pixel mask is one pixel long: every position reads it.
         let i = if bytes.len() == bpp { 0 } else { ((y - self.origin.y0) as usize * TILE_SIZE as usize + (x - self.origin.x0) as usize) * bpp };
-        bytes.get(i..i + bpp).map_or(0.0, |px| photocraft_color::read_sample(px, self.fmt.sample, 0))
+        bytes.get(i..i + bpp).map_or(0.0, |px| add_photo_color::read_sample(px, self.fmt.sample, 0))
     }
     /// Fully selected over `r`?
     pub fn full(&self, r: Rect) -> bool {
@@ -229,7 +229,7 @@ impl<'a> Mask<'a> {
 }
 
 /// Blend into one tile's encoded pixels (`bytes`, the tile at `origin`) over `tr`.
-pub fn blend_tile(bytes: &mut [u8], fmt: &photocraft_color::PixelFormat, origin: Rect, tr: Rect, source: &Source, mask: Option<&Mask>, b: Blend) {
+pub fn blend_tile(bytes: &mut [u8], fmt: &add_photo_color::PixelFormat, origin: Rect, tr: Rect, source: &Source, mask: Option<&Mask>, b: Blend) {
     let Blend { mode, opacity, keep_alpha, restore } = b;
     let n = fmt.channels();
     let bpp = fmt.bytes_per_pixel();
@@ -241,7 +241,7 @@ pub fn blend_tile(bytes: &mut [u8], fmt: &photocraft_color::PixelFormat, origin:
     let opaque = match encode_color(fmt, source, &mut enc) {
         Some(m) if mode == BlendMode::Normal => {
             let mut bytes = vec![0u8; bpp];
-            photocraft_raster::encode_pixel(fmt, enc.get(..m.min(n)).unwrap_or(&[]), &mut bytes);
+            add_photo_raster::encode_pixel(fmt, enc.get(..m.min(n)).unwrap_or(&[]), &mut bytes);
             // Keeping alpha: copy the colour samples only (alpha is the last sample).
             let keep = if keep_alpha && fmt.alpha { bpp - bpp / n.max(1) } else { bpp };
             Some((bytes, keep))
@@ -266,11 +266,11 @@ pub fn blend_tile(bytes: &mut [u8], fmt: &photocraft_color::PixelFormat, origin:
                 continue;
             }
             for (c, v) in px.iter_mut().enumerate().take(n) {
-                *v = photocraft_color::read_sample(pb, fmt.sample, c);
+                *v = add_photo_color::read_sample(pb, fmt.sample, c);
             }
             // Normal CMYK fills blend the chosen separation directly. Converting
             // through the display RGB would discard it at partial opacity/coverage.
-            if fmt.mode == photocraft_color::ColorMode::Cmyk
+            if fmt.mode == add_photo_color::ColorMode::Cmyk
                 && mode == BlendMode::Normal
                 && let Source::Cmyk { cmyk, .. } = source
             {
@@ -289,14 +289,14 @@ pub fn blend_tile(bytes: &mut [u8], fmt: &photocraft_color::PixelFormat, origin:
                 if fmt.alpha {
                     enc[4] = if keep_alpha { alpha } else { out_alpha };
                 }
-                photocraft_raster::encode_pixel(fmt, &enc[..n.min(8)], pb);
+                add_photo_raster::encode_pixel(fmt, &enc[..n.min(8)], pb);
                 continue;
             }
             let d = to_rgba(fmt, &px[..n.min(8)]);
             let mut c = source.at(x, y);
             if mode == BlendMode::Dissolve {
                 // Dissolve: each pixel is either fully painted or untouched, with the coverage as odds.
-                k = if photocraft_color::dither_noise(x, y) < c[3] * k { 1.0 } else { 0.0 };
+                k = if add_photo_color::dither_noise(x, y) < c[3] * k { 1.0 } else { 0.0 };
                 c[3] = 1.0;
                 if k <= 0.0 {
                     continue;
@@ -308,15 +308,15 @@ pub fn blend_tile(bytes: &mut [u8], fmt: &photocraft_color::PixelFormat, origin:
             } else if keep {
                 // Alpha kept: source atop, so a half-transparent pixel takes the new colour by the
                 // source alpha alone (#5783).
-                photocraft_color::blend::composite_atop(blend, d, c, k)
+                add_photo_color::blend::composite_atop(blend, d, c, k)
             } else {
-                photocraft_color::blend::composite(blend, d, c, k)
+                add_photo_color::blend::composite(blend, d, c, k)
             };
             if keep {
                 o[3] = d[3];
             }
             let m = from_rgba_into(fmt, o, &mut enc);
-            photocraft_raster::encode_pixel(fmt, enc.get(..m.min(n)).unwrap_or(&[]), pb);
+            add_photo_raster::encode_pixel(fmt, enc.get(..m.min(n)).unwrap_or(&[]), pb);
         }
     }
 }

@@ -1,5 +1,5 @@
 use super::dispatch::no_params;
-use super::{PhotocraftApp, Value, json};
+use super::{AddPhotoApp, Value, json};
 use crate::dialogs::image_processor_ui;
 use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Outcome as _, Props as _, Show as _};
@@ -54,7 +54,7 @@ fn opened(id: DialogId) -> Value {
 }
 
 /// Opens the hosted parameter form of command `id`. `fixed` holds values the command needs that no row edits.
-fn open_form(app: &mut PhotocraftApp, id: &str, title: &str, params: Vec<Param>, fields: DialogFields, fixed: Value) -> DialogId {
+fn open_form(app: &mut AddPhotoApp, id: &str, title: &str, params: Vec<Param>, fields: DialogFields, fixed: Value) -> DialogId {
     let title = crate::dialogs::filter_dialog::title_of(title);
     let key = id.to_owned();
     let image_processor = id == image_processor_ui::COMMAND;
@@ -187,9 +187,9 @@ fn export_quality() -> Param {
 
 /// The boards Export Selected Artboards exports: the selected top-level artboards while an artboard is the active
 /// layer, else none (the checkbox is greyed and every board is exported).
-fn selected_artboards(app: &PhotocraftApp) -> Vec<u64> {
+fn selected_artboards(app: &AddPhotoApp) -> Vec<u64> {
     let Some(st) = app.session.active() else { return Vec::new() };
-    let is_board = |id: &photocraft_doc::LayerId| st.doc.layers.iter().any(|l| l.id == *id && l.artboard().is_some());
+    let is_board = |id: &add_photo_doc::LayerId| st.doc.layers.iter().any(|l| l.id == *id && l.artboard().is_some());
     if !st.active_layer.as_ref().is_some_and(is_board) {
         return Vec::new();
     }
@@ -227,7 +227,7 @@ fn stem(name: &str) -> String {
 
 /// File › Open EXR Parts…: with `{path}` in the parameters the picker is skipped; without, an EXR is picked first. Then
 /// the parts and channel groups that become the layers of one document (a Maya/Arnold render writes one part per AOV).
-fn open_exr_parts_dialog(app: &mut PhotocraftApp, params: &Value) -> Option<Result<Value, String>> {
+fn open_exr_parts_dialog(app: &mut AddPhotoApp, params: &Value) -> Option<Result<Value, String>> {
     if let Some(path) = params.get("path").and_then(Value::as_str) {
         return Some(open_exr_parts(app, path));
     }
@@ -235,7 +235,7 @@ fn open_exr_parts_dialog(app: &mut PhotocraftApp, params: &Value) -> Option<Resu
 }
 
 /// Reads the parts of the EXR at `path` and opens their form.
-fn open_exr_parts(app: &mut PhotocraftApp, path: &str) -> Result<Value, String> {
+fn open_exr_parts(app: &mut AddPhotoApp, path: &str) -> Result<Value, String> {
     let info = app.run("file.exrParts", json!({"path": path})).map_err(|e| e.to_string())?;
     let entries = info.as_array().cloned().unwrap_or_default();
     let file = path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned();
@@ -273,7 +273,7 @@ fn open_exr_parts(app: &mut PhotocraftApp, path: &str) -> Result<Value, String> 
 
 /// The rows, and the opening values that are not row defaults, of command `id`'s form. `None` when `id` has no form or
 /// its precondition (a document, a layer) is missing; the engine command then reports it.
-pub(super) fn params_for(app: &mut PhotocraftApp, id: &str) -> Option<(Vec<Param>, DialogFields)> {
+pub(super) fn params_for(app: &mut AddPhotoApp, id: &str) -> Option<(Vec<Param>, DialogFields)> {
     let doc = app.session.active().map(|d| (d.doc.size.width, d.doc.size.height, d.doc.name.clone()));
     let dir = crate::dialogs::file_forms::default_dir(app);
     let plain = |rows: Vec<Param>| Some((rows, DialogFields::new()));
@@ -290,7 +290,7 @@ pub(super) fn params_for(app: &mut PhotocraftApp, id: &str) -> Option<(Vec<Param
             // The values Fit Image last ran with, else the document's size (#13853). A stored value that isn't a
             // usable size is ignored. The engine keeps them in the preferences, so the rows opt out of the
             // dialog's own remembered values.
-            let kept = app.session.prefs().dialogs.get(photocraft_engine::file_cmds::FIT_IMAGE).cloned().unwrap_or_default();
+            let kept = app.session.prefs().dialogs.get(add_photo_engine::file_cmds::FIT_IMAGE).cloned().unwrap_or_default();
             let size = |key: &str| kept.get(key).and_then(Value::as_u64).filter(|v| (1..=300_000).contains(v)).and_then(|v| i64::try_from(v).ok());
             let enlarge = kept.get("dontEnlarge").and_then(Value::as_bool).unwrap_or(false);
             plain(vec![
@@ -396,7 +396,7 @@ pub(super) fn params_for(app: &mut PhotocraftApp, id: &str) -> Option<(Vec<Param
         "layer.new.artboard" => {
             let (w, h, _) = doc?;
             let mut presets = vec![(String::new(), Label::from(tl!("Custom")))];
-            presets.extend(photocraft_engine::artboard_cmds::PRESETS.iter().map(|p| (p.0.to_owned(), Label::from(crate::i18n::t(p.0).to_owned()))));
+            presets.extend(add_photo_engine::artboard_cmds::PRESETS.iter().map(|p| (p.0.to_owned(), Label::from(crate::i18n::t(p.0).to_owned()))));
             plain(vec![
                 Param::new("name", tl!("Name"), ParamKind::text("")),
                 choice("preset", tl!("Preset"), presets, ""),
@@ -420,7 +420,7 @@ pub(super) fn params_for(app: &mut PhotocraftApp, id: &str) -> Option<(Vec<Param
                 !chosen.is_empty()
                     && chosen.iter().all(|id| {
                         st.doc.layers.iter().any(|root| root.id == *id)
-                            && st.doc.layer(*id).is_some_and(|layer| layer.visible && matches!(layer.content, photocraft_doc::LayerContent::Adjustment(_)))
+                            && st.doc.layer(*id).is_some_and(|layer| layer.visible && matches!(layer.content, add_photo_doc::LayerContent::Adjustment(_)))
                     })
             });
             let scope = if selected_adjustments { "selected" } else { "all" };
@@ -514,7 +514,7 @@ pub(super) fn params_for(app: &mut PhotocraftApp, id: &str) -> Option<(Vec<Param
 }
 
 /// File › File Info…: the document's metadata in Photoshop's order and labels, then its read-only Camera Data.
-fn file_info_form(app: &mut PhotocraftApp) -> Option<(Vec<Param>, DialogFields)> {
+fn file_info_form(app: &mut AddPhotoApp) -> Option<(Vec<Param>, DialogFields)> {
     let info = app.session.execute("file.fileInfo", json!({})).ok()?;
     let text = |key: &str| info[key].as_str().unwrap_or_default().to_owned();
     let keywords = info["keywords"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("; ")).unwrap_or_default();
@@ -533,7 +533,7 @@ fn file_info_form(app: &mut PhotocraftApp) -> Option<(Vec<Param>, DialogFields)>
         Param::new("copyright", tl!("Copyright Notice"), ParamKind::text("")).multiline(3),
         Param::new("copyrightUrl", tl!("Copyright Info URL"), ParamKind::text("")),
     ];
-    let camera: Vec<(&'static str, String)> = photocraft_engine::file_cmds::CAMERA_FIELDS
+    let camera: Vec<(&'static str, String)> = add_photo_engine::file_cmds::CAMERA_FIELDS
         .iter()
         .filter_map(|(key, label)| info["camera"].get(*key).and_then(Value::as_str).map(|v| (*label, v.to_owned())))
         .collect();
@@ -559,7 +559,7 @@ fn file_info_form(app: &mut PhotocraftApp) -> Option<(Vec<Param>, DialogFields)>
 }
 
 /// File › Automate › Batch…: the selected action and its set, and where the files come from and go.
-fn batch_form(app: &PhotocraftApp, dir: &str) -> Option<(Vec<Param>, DialogFields)> {
+fn batch_form(app: &AddPhotoApp, dir: &str) -> Option<(Vec<Param>, DialogFields)> {
     let action = crate::actions::selected_action(app)?;
     let (name, set) = (action.name.clone(), action.set.clone());
     let (names, sets) = crate::actions::action_form_choices(app);
@@ -599,13 +599,13 @@ fn batch_form(app: &PhotocraftApp, dir: &str) -> Option<(Vec<Param>, DialogField
 
 /// The channel workflow forms (see channels_panel.rs for the channel references): Save and Load Selection, Apply
 /// Image and Calculations.
-fn channel_form(app: &PhotocraftApp, id: &str) -> Option<(Vec<Param>, DialogFields)> {
+fn channel_form(app: &AddPhotoApp, id: &str) -> Option<(Vec<Param>, DialogFields)> {
     let st = app.session.active()?;
     let d = &st.doc;
     let mode = d.pixel_format().mode;
-    let mut chans: Vec<String> = vec![photocraft_engine::channel_cmds::composite_name(mode).to_string()];
+    let mut chans: Vec<String> = vec![add_photo_engine::channel_cmds::composite_name(mode).to_string()];
     if mode.color_channels() > 1 {
-        chans.extend(photocraft_engine::channel_cmds::color_names(mode).iter().map(|n| n.to_string()));
+        chans.extend(add_photo_engine::channel_cmds::color_names(mode).iter().map(|n| n.to_string()));
     }
     chans.extend(d.channels.iter().map(|c| c.name.clone()));
     let alphas: Vec<String> = std::iter::once("new".to_string()).chain(d.channels.iter().map(|c| c.name.clone())).collect();
@@ -722,10 +722,10 @@ fn mask_shown_key(index: usize) -> String {
 
 /// The open documents Apply Image can read from (#14480, #14489): those with the target's pixel size and bit depth,
 /// whatever their colour mode, in the order they were opened, as `(index, document)`. The target is among them.
-pub(crate) fn apply_image_documents(app: &PhotocraftApp) -> Vec<(usize, &photocraft_doc::Document)> {
+pub(crate) fn apply_image_documents(app: &AddPhotoApp) -> Vec<(usize, &add_photo_doc::Document)> {
     let Some(target) = app.session.active() else { return Vec::new() };
     let (size, depth) = (target.doc.size, target.doc.depth);
-    let mut documents: Vec<(usize, &photocraft_doc::Document)> =
+    let mut documents: Vec<(usize, &add_photo_doc::Document)> =
         app.session.documents().iter().enumerate().filter(|(_, st)| st.doc.size == size && st.doc.depth == depth).map(|(i, st)| (i, &*st.doc)).collect();
     // Document ids are handed out as documents open, so they keep the opening order when tabs are dragged.
     documents.sort_by_key(|(_, d)| d.id.0);
@@ -771,8 +771,8 @@ fn selector_field(selector: Value) -> FieldValue {
 /// The alpha channel options of a source document, labelled by name: an alpha whose name the engine reads as itself
 /// keeps it as its id, any other is [`ALPHA_AT`] and its index, so no option shares an id with a built-in channel or
 /// another alpha.
-fn apply_image_alpha_options(doc: &photocraft_doc::Document) -> Vec<(String, Label)> {
-    use photocraft_engine::channel_cmds::{ChanRef, parse_ref};
+fn apply_image_alpha_options(doc: &add_photo_doc::Document) -> Vec<(String, Label)> {
+    use add_photo_engine::channel_cmds::{ChanRef, parse_ref};
     doc.channels
         .iter()
         .enumerate()
@@ -786,7 +786,7 @@ fn apply_image_alpha_options(doc: &photocraft_doc::Document) -> Vec<(String, Lab
 /// The Layer list of a source document and its default: Merged, then its pixel layers top to bottom (the engine takes
 /// the topmost layer of a name), Merged first; a single-layer document lists only that layer. A layer keeps its own
 /// option beside Merged whatever its name ([`apply_image_layer_option`]).
-fn apply_image_layers(doc: &photocraft_doc::Document) -> (Vec<(String, Label)>, String) {
+fn apply_image_layers(doc: &add_photo_doc::Document) -> (Vec<(String, Label)>, String) {
     let all = doc.walk();
     if let [(_, _, only)] = all.as_slice() {
         let id = apply_image_layer_option(&only.name);
@@ -807,13 +807,13 @@ fn apply_image_layers(doc: &photocraft_doc::Document) -> (Vec<(String, Label)>, 
 /// Gray, the colour channels of a colour document, then its alpha channels (and Selection while it has one). A colour
 /// document starts at its first colour channel, a one-channel document at Gray. The reference draws a rule before the
 /// alpha channels; the hosted choice row takes no separators.
-fn apply_image_mask_channels(doc: &photocraft_doc::Document) -> (Vec<(String, Label)>, String) {
+fn apply_image_mask_channels(doc: &add_photo_doc::Document) -> (Vec<(String, Label)>, String) {
     let mode = doc.pixel_format().mode;
-    let composite = photocraft_engine::channel_cmds::composite_name(mode).to_string();
+    let composite = add_photo_engine::channel_cmds::composite_name(mode).to_string();
     let mut list = vec![(composite.clone(), Label::from(tl!("Gray")))];
     let mut default = composite;
     if mode.color_channels() > 1 {
-        let colors = photocraft_engine::channel_cmds::color_names(mode);
+        let colors = add_photo_engine::channel_cmds::color_names(mode);
         if let Some(first) = colors.first() {
             default = (*first).to_string();
         }
@@ -828,7 +828,7 @@ fn apply_image_mask_channels(doc: &photocraft_doc::Document) -> (Vec<(String, La
 
 /// Apply Image's Mask... checkbox and the group it opens (#14489): Source (the documents of [`apply_image_documents`],
 /// the first by default), then that document's Layer and Channel, and Invert.
-fn apply_image_mask_rows(app: &PhotocraftApp) -> Vec<Param> {
+fn apply_image_mask_rows(app: &AddPhotoApp) -> Vec<Param> {
     let documents = apply_image_documents(app);
     let shown = |row: Param| row.visible_when(MASK_ON, true);
     let names: Vec<(String, Label)> = documents.iter().map(|(i, d)| (i.to_string(), Label::from(d.name.clone()))).collect();
@@ -890,16 +890,16 @@ mod apply_image_mask_group_tests;
 /// stay the shared ones of [`channel_form`]. A row starts at the source's first colour channel,
 /// "Red" on an RGB document; a one-channel source starts at its composite.
 fn calculations_channels(
-    mode: photocraft_doc::ColorMode,
-    layer: Option<&photocraft_doc::Layer>,
+    mode: add_photo_doc::ColorMode,
+    layer: Option<&add_photo_doc::Layer>,
     has_background: bool,
     alphas: &[String],
 ) -> Option<(Vec<(String, Label)>, String)> {
-    if !matches!(mode, photocraft_doc::ColorMode::Rgb | photocraft_doc::ColorMode::Grayscale) || (layer.is_none() && !has_background) {
+    if !matches!(mode, add_photo_doc::ColorMode::Rgb | add_photo_doc::ColorMode::Grayscale) || (layer.is_none() && !has_background) {
         return None;
     }
-    let composite = photocraft_engine::channel_cmds::composite_name(mode);
-    let colors = photocraft_engine::channel_cmds::color_names(mode);
+    let composite = add_photo_engine::channel_cmds::composite_name(mode);
+    let colors = add_photo_engine::channel_cmds::color_names(mode);
     // The composite is the Gray entry, and a one-channel mode has no colour rows of its own.
     let mut options: Vec<(String, Label)> = vec![(composite.to_string(), Label::from(tl!("Gray")))];
     if colors.len() > 1 {
@@ -945,7 +945,7 @@ fn batch_missing_choice(fields: &DialogFields) -> Option<&'static str> {
 /// is refused while a folder source or its destination names no folder. As in the reference, a one-button alert
 /// titled "Batch" shows the message; the dialog stays open with its values (the refusal also shows under its rows and
 /// answers a control-channel confirm), and nothing runs.
-pub(crate) fn batch_check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+pub(crate) fn batch_check(app: &mut AddPhotoApp, result: &ParamResult) -> Result<(), Label> {
     let message = match batch_missing_choice(&result.fields) {
         Some(NO_SOURCE_FOLDER) => tl!("You must choose a source folder."),
         Some(_) => tl!("You must choose a destination folder."),
@@ -964,7 +964,7 @@ mod batch_ok_validation_tests;
 mod layers_to_files_tests;
 
 /// Handle menu commands that need a shell action or a parameter dialog before execution.
-pub(super) fn front(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(super) fn front(app: &mut AddPhotoApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id == "file.closeAll" || id == "file.closeOthers" {
         // Keep the remaining document's view (views are index-aligned with documents).
         let keep = app.session.active_index().and_then(|i| app.ui.views.get(i).cloned());
@@ -1000,13 +1000,13 @@ pub(super) fn front(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, para
     }
     if id == "file.export.layersToFiles"
         && let Some(st) = app.session.active()
-        && photocraft_engine::file_cmds::layers_to_files_needs_more_layers(&st.doc)
+        && add_photo_engine::file_cmds::layers_to_files_needs_more_layers(&st.doc)
     {
         let message = tl!("Layers to Files needs a document with multiple layers.");
         crate::dialogs::alerts::alert(app, message);
         return Some(Err(message.to_owned()));
     }
-    let label = photocraft_engine::commands::find(id).map_or(id, |c| c.label);
+    let label = add_photo_engine::commands::find(id).map_or(id, |c| c.label);
     match id {
         "file.openAs" => Some(app.open_dialog_file()),
         "file.openAsSmartObject" => Some(app.open_dialog_as_smart_object()),
@@ -1021,7 +1021,7 @@ pub(super) fn front(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, para
             };
             let linked = id == "file.placeLinked";
             let (ctx, queue_ctx) = (ctx.clone(), ctx.clone());
-            let place = move |app: &mut PhotocraftApp, name: String, bytes: Vec<u8>| {
+            let place = move |app: &mut AddPhotoApp, name: String, bytes: Vec<u8>| {
                 if app.ui.transform.is_some() {
                     return Err("Commit or cancel the transform first".into());
                 }
@@ -1061,7 +1061,7 @@ pub(super) fn front(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, para
             let (doc, layer) = (st.doc.id, st.active_layer?);
             Some(app.pick_file_bytes(move |app, name, bytes| {
                 app.with_document(doc, |app| {
-                    let r = photocraft_engine::smart_cmds::replace_contents_bytes(&mut app.session, layer, &name, bytes).map_err(|e| e.to_string());
+                    let r = add_photo_engine::smart_cmds::replace_contents_bytes(&mut app.session, layer, &name, bytes).map_err(|e| e.to_string());
                     app.sync_views();
                     r
                 })
@@ -1083,7 +1083,7 @@ pub(super) fn front(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, para
         "layer.smartObjects.convertToLinked" => {
             let st = app.session.active()?;
             let (doc, layer) = (st.doc.id, st.active_layer?);
-            let (name, _) = match photocraft_engine::smart_cmds::contents_of(&st.doc, layer) {
+            let (name, _) = match add_photo_engine::smart_cmds::contents_of(&st.doc, layer) {
                 Ok(c) => c,
                 Err(e) => return Some(Err(e.to_string())),
             };
@@ -1139,7 +1139,7 @@ pub(super) fn suggested_copy_name(doc_name: &str, has_file: bool, copy_suffix: &
 /// File › Save a Copy: pick a name, encode with the export service, write; the document's path
 /// and saved state are untouched. An action being recorded keeps it as a `file.saveACopy` step
 /// with its path (#4373).
-fn save_a_copy(app: &mut PhotocraftApp) -> Result<Value, String> {
+fn save_a_copy(app: &mut AddPhotoApp) -> Result<Value, String> {
     let doc = app.session.active().ok_or("no document")?.doc.clone();
     let has_file = app.session.active().is_some_and(|d| d.path.is_some());
     let suggested = suggested_copy_name(&doc.name, has_file, app.session.prefs().file_handling.copy_suffix());
@@ -1172,7 +1172,7 @@ fn save_a_copy(app: &mut PhotocraftApp) -> Result<Value, String> {
         }
         let r = write_copy(app, &doc, &path, crate::FormatChoices::default())?;
         let step = json!({"path": path});
-        photocraft_engine::actions_cmds::note_automation_step(&mut app.session, "file.saveACopy", &step);
+        add_photo_engine::actions_cmds::note_automation_step(&mut app.session, "file.saveACopy", &step);
         app.session.journal.push(("file.saveACopy".into(), step));
         Ok(r)
     })
@@ -1181,7 +1181,7 @@ fn save_a_copy(app: &mut PhotocraftApp) -> Result<Value, String> {
 /// Writes `doc` to `path` as a copy (Save a Copy, and its replayed action step): the document's
 /// path and saved state are untouched. `choices` are the Targa, DDS and JPEG answers, when there
 /// are any.
-pub(crate) fn write_copy(app: &mut PhotocraftApp, doc: &photocraft_doc::Document, path: &str, choices: crate::FormatChoices) -> Result<Value, String> {
+pub(crate) fn write_copy(app: &mut AddPhotoApp, doc: &add_photo_doc::Document, path: &str, choices: crate::FormatChoices) -> Result<Value, String> {
     let settings = choices.apply(app.save_settings());
     crate::app::ensure_memory_to_save(doc, path)?;
     let export = app.services.export.as_ref().ok_or("no exporter configured")?;
@@ -1198,11 +1198,11 @@ pub(crate) fn write_copy(app: &mut PhotocraftApp, doc: &photocraft_doc::Document
 }
 
 /// Layer › Smart Objects › Export Contents: saves the contents file under its own name by default.
-fn export_contents(app: &mut PhotocraftApp) -> Result<Value, String> {
+fn export_contents(app: &mut AddPhotoApp) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document")?;
     let layer = st.active_layer.ok_or("no layer selected")?;
     // The contents as they were when asked, like Save a Copy.
-    let (name, bytes) = photocraft_engine::smart_cmds::contents_of(&st.doc, layer).map_err(|e| e.to_string())?;
+    let (name, bytes) = add_photo_engine::smart_cmds::contents_of(&st.doc, layer).map_err(|e| e.to_string())?;
     app.pick_save(&name.clone(), move |app, path| {
         let write = app.services.write.as_mut().ok_or("no writer configured")?;
         write(&path, &bytes)?;

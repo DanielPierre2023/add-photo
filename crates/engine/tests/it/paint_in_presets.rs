@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use photocraft_engine::Session;
+use add_photo_engine::Session;
 
 fn session(depth: u32) -> Session {
     let mut s = Session::new();
@@ -276,10 +276,10 @@ fn clone_doc(depth: u32) -> Session {
         let mut px = Vec::new();
         for y in 0..48 {
             for x in 0..64 {
-                px.extend(photocraft_raster::from_rgba(&fmt, [x as f32 / 63.0, y as f32 / 47.0, 0.0, 1.0]));
+                px.extend(add_photo_raster::from_rgba(&fmt, [x as f32 / 63.0, y as f32 / 47.0, 0.0, 1.0]));
             }
         }
-        surf.write_region(photocraft_geom::Rect::new(0, 0, 64, 48), &px);
+        surf.write_region(add_photo_geom::Rect::new(0, 0, 64, 48), &px);
         Ok(())
     })
     .unwrap();

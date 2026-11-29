@@ -2,11 +2,11 @@
 //! which let ⌥ sample or load paint, the Pencil's tip shape, and the pointers of the tools whose
 //! cursor is no brush tip.
 
+use add_photo_engine::prefs::PaintingCursor as PaintingPref;
 use craft::behavior::{Cursor, CursorBadge, PaintedCursor, PointerGlyph};
 use craft::keymap::Mods;
-use photocraft_engine::prefs::PaintingCursor as PaintingPref;
 
-use super::PhotocraftApp;
+use super::AddPhotoApp;
 use crate::state::Tool;
 
 /// Whether an aliased (Pencil) dab of `size` pixels is round rather than its whole square. The dab
@@ -39,7 +39,7 @@ pub(crate) fn brush_tip_centre(tool: Tool, option: bool, show_crosshair: bool) -
 /// from a selection (#16822). ⇧ alone and no selection keep the plain ring, as in the reference;
 /// ⇧⌥, Control+⌥ (the brush-resize drag) and the options bar's mode were not measured and keep it
 /// too. `None` for any other tool.
-pub(crate) fn quick_selection_badge(app: &PhotocraftApp, mods: Mods) -> Option<CursorBadge> {
+pub(crate) fn quick_selection_badge(app: &AddPhotoApp, mods: Mods) -> Option<CursorBadge> {
     (app.ui.tool == Tool::QuickSelection && mods.alt && !mods.shift && !mods.ctrl && super::tool_feedback::has_selection(app)).then_some(CursorBadge::Subtract)
 }
 
@@ -79,7 +79,7 @@ pub(crate) const MAGIC_ERASER_HOTSPOT: egui::Vec2 = egui::vec2(4.6, 18.4);
 /// one; Precise Other Cursors (or Caps Lock, `precise`) the crosshair. `mods` and `at` are the
 /// press's while a drag runs, so the arrow does not flicker under an ⌥-drag: the components move
 /// away from the pointer only on release.
-pub(crate) fn path_selection_cursor(app: &PhotocraftApp, mods: Mods, at: Option<[f64; 2]>, precise: bool) -> Cursor {
+pub(crate) fn path_selection_cursor(app: &AddPhotoApp, mods: Mods, at: Option<[f64; 2]>, precise: bool) -> Cursor {
     if precise {
         return Cursor::Painted(PaintedCursor::Crosshair);
     }
@@ -108,7 +108,7 @@ pub(super) fn shape_alt_sets_fill(tool: Tool) -> bool {
 /// Whether an Alt press samples the foreground and Fill for a shape tool. Sampling requires Shape
 /// mode, no active shape layer, and a sampleable pixel. The Star keeps Shift+Alt for drawing a
 /// constrained shape from the centre. Control+Alt is excluded, as in [`alt_samples`].
-pub(crate) fn shape_alt_samples(app: &mut PhotocraftApp, mods: Mods, x: f64, y: f64) -> bool {
+pub(crate) fn shape_alt_samples(app: &mut AddPhotoApp, mods: Mods, x: f64, y: f64) -> bool {
     mods.alt
         && !mods.ctrl
         && (!mods.shift || app.ui.tool != Tool::Star)
@@ -124,8 +124,8 @@ pub(crate) fn alt_loads_mixer(tool: Tool, mods: craft::keymap::Mods) -> bool {
 }
 
 /// Whether the painting tool shows the not-allowed cursor for its current target.
-pub(super) fn paint_cursor_blocked(app: &PhotocraftApp) -> bool {
-    use photocraft_doc::LayerContent;
+pub(super) fn paint_cursor_blocked(app: &AddPhotoApp) -> bool {
+    use add_photo_doc::LayerContent;
 
     let tool = app.ui.tool;
     if !matches!(tool, Tool::Brush | Tool::Eraser | Tool::PaintBucket | Tool::MixerBrush) {

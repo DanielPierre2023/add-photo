@@ -9,13 +9,13 @@
 //! Impressionist was not measured: those strokes lay their dabs over the pixels in Normal, as
 //! they did before Behind existed.
 
-use photocraft_color::{BlendMode, ColorMode, PixelFormat};
-use photocraft_compose::pattern::{Placement, Tile, render};
-use photocraft_doc::{LayerId, Pattern};
-use photocraft_geom::Rect;
-use photocraft_paint::retouch::{Footprint, Region, alpha_index, apply_coverage, apply_dab_stroke, over_native};
-use photocraft_paint::{Stroke, StrokePoint};
-use photocraft_raster::{Surface, from_rgba_into, to_rgba};
+use add_photo_color::{BlendMode, ColorMode, PixelFormat};
+use add_photo_compose::pattern::{Placement, Tile, render};
+use add_photo_doc::{LayerId, Pattern};
+use add_photo_geom::Rect;
+use add_photo_paint::retouch::{Footprint, Region, alpha_index, apply_coverage, apply_dab_stroke, over_native};
+use add_photo_paint::{Stroke, StrokePoint};
+use add_photo_raster::{Surface, from_rgba_into, to_rgba};
 use serde_json::{Value, json};
 
 use super::{bad, blend_param, damage_json, flag, has_pixel_layer, parse_brush, reject_huge_stroke};
@@ -30,7 +30,7 @@ pub const INDEXED_REFUSAL: &str = "Could not fill because the pattern and image 
 /// The reference refuses a pattern whose source is not an Indexed image in an Indexed Color
 /// document (#12887): an RGB one, and Grayscale, CMYK and Lab ones. A pattern Edit › Define
 /// Pattern took from an Indexed document keeps painting there (#13071): the reference paints the
-/// one with the document's own colour table, and PhotoCraft records that mode on the pattern.
+/// one with the document's own colour table, and ADD Photo records that mode on the pattern.
 /// A pattern whose source mode was never recorded (the library's built-ins, a `.pat` or PSD
 /// block) counts as not Indexed, so those keep being refused. Bitmap, Duotone and Multichannel
 /// documents weren't measured and paint as before.
@@ -98,7 +98,7 @@ impl Setup {
         reject_huge_stroke(CMD, &stroke)?;
         let seed = p.get("seed").and_then(Value::as_u64).unwrap_or_else(|| {
             let bytes = p.get("points").map(std::string::ToString::to_string).unwrap_or_default();
-            photocraft_paint::rng::seed_from_bytes(bytes.as_bytes())
+            add_photo_paint::rng::seed_from_bytes(bytes.as_bytes())
         });
         stroke.brush.seed = seed;
         Ok(Self { stroke, id, mode, behind, aligned, impressionist, pat, tile, phase, scale, angle, seed })
@@ -334,8 +334,8 @@ fn stamp_dab(
         return;
     }
     let i = fp.index as u64;
-    let jx = photocraft_paint::rng::rand_signed(seed, i, STREAM_PHASE_X) * tw;
-    let jy = photocraft_paint::rng::rand_signed(seed, i, STREAM_PHASE_Y) * th;
+    let jx = add_photo_paint::rng::rand_signed(seed, i, STREAM_PHASE_X) * tw;
+    let jy = add_photo_paint::rng::rand_signed(seed, i, STREAM_PHASE_Y) * th;
     let place = placement((phase.0 + jx, phase.1 + jy), scale, angle);
     let rgba = render(tile, &place, r);
     let rw = r.width() as usize;
@@ -358,7 +358,7 @@ fn stamp_dab(
                 }
             } else {
                 let d = to_rgba(fmt, dst);
-                let o = photocraft_color::blend::composite(mode, d, *px, k);
+                let o = add_photo_color::blend::composite(mode, d, *px, k);
                 from_rgba_into(fmt, o, &mut enc);
                 if let Some(src) = enc.get(..n) {
                     dst.copy_from_slice(src);
@@ -381,7 +381,7 @@ mod tests {
     use super::*;
 
     fn stroke(points: &[(f64, f64)], size: f32) -> Stroke {
-        let brush = photocraft_paint::BrushSettings { size, ..Default::default() };
+        let brush = add_photo_paint::BrushSettings { size, ..Default::default() };
         Stroke { brush, points: points.iter().map(|&(x, y)| StrokePoint::new(x, y, 1.0)).collect() }
     }
 

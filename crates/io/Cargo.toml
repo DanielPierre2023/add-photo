@@ -1,6 +1,6 @@
 [package]
-name = "photocraft-io"
-description = "Import/export between photocraft documents and PSD/PSB and flat raster formats"
+name = "add-photo-io"
+description = "Import/export between add-photo documents and PSD/PSB and flat raster formats"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,8 +12,8 @@ workspace = true
 [features]
 # Real-file corpus tests (opt-in; `cargo xtask test-corpus`). Fail when the corpus is missing.
 corpus = []
-# HEIC/HEIF decode (forwarded to photocraft-codecs; see its `heif` feature).
-heif = ["photocraft-codecs/heif", "photocraft-formats/heif"]
+# HEIC/HEIF decode (forwarded to add-photo-codecs; see its `heif` feature).
+heif = ["add-photo-codecs/heif", "add-photo-formats/heif"]
 # Test support for synthetic memory injection, estimate charges and verification across crates.
 testgen = []
 # Editable PDF import (experimental): painted paths and embedded-font text become editable
@@ -21,23 +21,23 @@ testgen = []
 pdf-editable = ["dep:kurbo"]
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
+add-photo-geom = { workspace = true }
+add-photo-color = { workspace = true }
 craft-cms = { workspace = true }
-photocraft-raster = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-compose = { workspace = true }
-photocraft-algo = { workspace = true }
+add-photo-raster = { workspace = true }
+add-photo-doc = { workspace = true }
+add-photo-compose = { workspace = true }
+add-photo-algo = { workspace = true }
 craft-psd = { workspace = true }
 craft = { workspace = true, features = ["imaging"] }
-photocraft-codecs = { workspace = true }
-photocraft-formats = { workspace = true }
-photocraft-raw = { workspace = true }
+add-photo-codecs = { workspace = true }
+add-photo-formats = { workspace = true }
+add-photo-raw = { workspace = true }
 craft-affinity = { workspace = true }
-photocraft-text = { workspace = true }
-photocraft-paint = { workspace = true }
-photocraft-vector = { workspace = true }
-photocraft-format = { path = "../format" }
+add-photo-text = { workspace = true }
+add-photo-paint = { workspace = true }
+add-photo-vector = { workspace = true }
+add-photo-format = { path = "../format" }
 craft-pdf = { workspace = true }
 craft-docpath = { workspace = true }
 craft-ora = { workspace = true }
@@ -73,9 +73,9 @@ crc32fast = "1.5"
 craft-affinity = { workspace = true, features = ["synth"] }
 flate2 = { workspace = true }
 craft-psd = { workspace = true, features = ["testgen"] }
-photocraft-raw = { workspace = true, features = ["testgen"] }
-photocraft-testkit = { workspace = true }
+add-photo-raw = { workspace = true, features = ["testgen"] }
+add-photo-testkit = { workspace = true }
 proptest = { workspace = true }
-# Lossless JPEG XL encoder for the JPEG XL DNG preview test (tests only), as in photocraft-raw.
+# Lossless JPEG XL encoder for the JPEG XL DNG preview test (tests only), as in add-photo-raw.
 zune-jpegxl = { version = "=0.5.2", default-features = false, features = ["std"] }
 zune-core = { workspace = true }

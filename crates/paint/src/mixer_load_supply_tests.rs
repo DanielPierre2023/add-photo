@@ -5,8 +5,8 @@
 
 use crate::mixer::{MixerSettings, MixerState, apply_mixer_stroke};
 use crate::{BrushSettings, Stroke, StrokePoint};
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use add_photo_color::PixelFormat;
+use add_photo_raster::Surface;
 
 const Y: f64 = 100.0;
 

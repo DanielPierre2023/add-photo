@@ -10,9 +10,9 @@
 //! that cannot be read (noise gradients, profile lookups, ink channel mixers outside CMYK documents, unknown versions)
 //! stay [`Adjustment::Unsupported`] and are written back verbatim.
 
+use add_photo_doc::Adjustment;
+use add_photo_doc::adjust::{CURVE_MAP_LEN, CurvePoint, HueRange, LevelsChannel, LutFormat, LutSource, ToneSpace, curve_map};
 use craft_psd::descriptor::{Descriptor, Value, VersionedDescriptor};
-use photocraft_doc::Adjustment;
-use photocraft_doc::adjust::{CURVE_MAP_LEN, CurvePoint, HueRange, LevelsChannel, LutFormat, LutSource, ToneSpace, curve_map};
 
 mod encode;
 
@@ -186,7 +186,7 @@ pub fn parse(key: &[u8; 4], data: &[u8], cged: Option<&[u8]>, channels: Channels
         }
         (Adjustment::Curves { space, black, .. }, Channels::Cmyk) => {
             *space = ToneSpace::Cmyk;
-            if photocraft_doc::adjust::is_identity_curve(black) {
+            if add_photo_doc::adjust::is_identity_curve(black) {
                 black.clear();
             }
         }
@@ -330,7 +330,7 @@ fn parse_gradient_map(d: &[u8]) -> Option<Adjustment> {
     let mids: Vec<f32> = order.iter().skip(1).map(|i| mids[*i]).collect();
     let method = crate::gradient_bake::Method::from_code(method);
     // Kept as Photoshop's editor holds it, so the editor shows these stops (#8351).
-    let source = photocraft_doc::adjust::GradientSource {
+    let source = add_photo_doc::adjust::GradientSource {
         stops: order.iter().filter_map(|i| stops.get(*i)).map(|(t, c)| (*t, c.to_rgb())).collect(),
         midpoints: mids.clone(),
         smoothness: smooth.clamp(0.0, 1.0),
@@ -362,10 +362,10 @@ pub(crate) fn retarget_gradient_map(data: &mut [u8], target: &Adjustment, channe
     }
 }
 
-/// `true` for a `grdm` block exactly as older PhotoCraft builds wrote it: [`write_gradient_map`]'s
+/// `true` for a `grdm` block exactly as older ADD Photo builds wrote it: [`write_gradient_map`]'s
 /// output without the two padding bytes, which makes Photoshop refuse the file (#8070). Blocks
 /// from other writers, whatever their length, are not matched.
-pub(crate) fn is_unpadded_photocraft_gradient_map(data: &[u8]) -> bool {
+pub(crate) fn is_unpadded_add_photo_gradient_map(data: &[u8]) -> bool {
     if data.len().is_multiple_of(4) {
         return false;
     }
@@ -644,9 +644,9 @@ fn parse_photo_filter(d: &[u8]) -> Option<Adjustment> {
                 return None;
             }
             // Relative to the D50 white: bring it back to absolute D50 XYZ before converting.
-            let xyz = [rel[0] * photocraft_color::convert::D50[0], rel[1], rel[2] * photocraft_color::convert::D50[2]];
-            let lin = photocraft_color::convert::mat3_mul(&photocraft_color::convert::XYZ_D50_TO_SRGB, xyz);
-            (lin.map(|v| photocraft_color::convert::linear_to_srgb(v.clamp(0.0, 1.0))), 14)
+            let xyz = [rel[0] * add_photo_color::convert::D50[0], rel[1], rel[2] * add_photo_color::convert::D50[2]];
+            let lin = add_photo_color::convert::mat3_mul(&add_photo_color::convert::XYZ_D50_TO_SRGB, xyz);
+            (lin.map(|v| add_photo_color::convert::linear_to_srgb(v.clamp(0.0, 1.0))), 14)
         }
         _ => return None,
     };
@@ -682,7 +682,7 @@ fn parse_channel_mixer(d: &[u8]) -> Option<Adjustment> {
 /// image has no black ink). A monochrome block may carry only its first record (the mix the
 /// black ink gets); no Photoshop sample of one exists yet, and an unedited one is saved back as
 /// it was read.
-/// A Channel Mixer block PhotoCraft wrote in its RGB layout before CMYK mixers were read
+/// A Channel Mixer block ADD Photo wrote in its RGB layout before CMYK mixers were read
 /// ([`encode::channel_mixer`]): its fourth record repeats the first and no record uses the black
 /// source. Read as CMYK rows, that fourth record would set the black ink to the cyan mix
 /// (`K' = C`), so such a block in a CMYK document keeps the RGB reading it had. A CMYK block
@@ -703,7 +703,7 @@ fn parse_cmyk_mixer(d: &[u8]) -> Option<Adjustment> {
         let v = |k: usize| bei16(d, at + k * 2).map(|x| f32::from(x).clamp(-200.0, 200.0) / 100.0);
         Some([v(0)?, v(1)?, v(2)?, v(3)?, v(4)?])
     };
-    let identity = photocraft_doc::adjust::CMYK_MIXER_IDENTITY;
+    let identity = add_photo_doc::adjust::CMYK_MIXER_IDENTITY;
     let mut rows = identity;
     for (r, row) in rows.iter_mut().enumerate() {
         *row = match rec(r) {
@@ -748,7 +748,7 @@ pub fn mixer_for(adj: &Adjustment, channels: Channels) -> Option<Adjustment> {
     let Adjustment::ChannelMixer { matrix, monochrome, cmyk } = adj else { return None };
     match (cmyk, channels == Channels::Cmyk) {
         (None, true) => {
-            let mut rows = photocraft_doc::adjust::CMYK_MIXER_IDENTITY;
+            let mut rows = add_photo_doc::adjust::CMYK_MIXER_IDENTITY;
             for (row, m) in rows.iter_mut().zip(matrix) {
                 *row = [m[0], m[1], m[2], 0.0, complement_constant(m[0], m[1], m[2], m[3])];
             }

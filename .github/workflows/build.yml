@@ -1,0 +1,385 @@
+name: Build ADD Photo
+
+# Builds the Windows installer (MSI) and portable zip, checks formatting, Clippy, the crate layers
+# and the wasm32 build, and runs the whole test suite on Linux. No storytold actions or secrets.
+# The installer is unsigned: Windows SmartScreen warns on first launch ("More info" -> "Run anyway").
+#
+# Tests: as upstream's gate does, one job builds the tests once into four nextest archives (balanced
+# by .config/ci-test-times.tsv; `--gpu-shard` puts every wgpu test in shard 1, which runs them on
+# Mesa's lavapipe) and runs the doctests, then four jobs each run one archive
+# (scripts/ci-test-shard.sh). The real-file corpus tests run too: each shard fetches the pinned,
+# sha256-checked corpora first (`cargo xtask corpus --all`).
+#
+# Release: on main (push or manual run), once every job passes, publishes a GitHub Release tagged
+# v<[workspace.package] version> with the MSI, the portable zip and SHA256SUMS.txt, if that tag
+# doesn't exist yet. Bump the version in Cargo.toml to ship a new release; ADD Launcher and the
+# in-app updater read these releases and verify every download against SHA256SUMS.txt.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  # Runs on main queue instead of cancelling each other, so a release is never cut off half-way.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # Japanese and other fallback fonts (OFL-1.1), the commit upstream's release pins.
+  CRAFT_FONTS_REPO: DanielPierre2023/craft-fonts
+  CRAFT_FONTS_REF: cc9269cd8d8258785dac603fba3122e5d2556795
+  # The interface translations: ADD's fork of craft-i18n at the commit in craft-i18n.rev.
+  CRAFT_I18N_REPO: DanielPierre2023/craft-i18n
+  NEXTEST_VERSION: "0.9.150"
+  # No test or CI run may print a page.
+  ADD_PHOTO_NO_PRINT: "1"
+  LPDEST: add-photo-no-such-printer
+
+jobs:
+  windows:
+    name: Windows x64 installer
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      # A short target path keeps the compiler's command lines within CreateProcess's limit.
+      CARGO_TARGET_DIR: D:\t
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch craft-fonts
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CRAFT_FONTS_REPO }}
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+
+      - name: Read craft-i18n.rev
+        id: i18n
+        shell: bash
+        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch craft-i18n
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CRAFT_I18N_REPO }}
+          ref: ${{ steps.i18n.outputs.rev }}
+          path: craft-i18n
+
+      - name: Install Rust (rust-toolchain.toml)
+        shell: pwsh
+        run: |
+          rustup show active-toolchain
+          rustup target add x86_64-pc-windows-msvc
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            D:\t
+          key: windows-release-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: windows-release-
+
+      - name: Install WiX v5
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2
+
+      - name: Build and package
+        shell: pwsh
+        env:
+          DIST: ${{ github.workspace }}\dist\release
+          CRAFT_FONTS_DIR: ${{ github.workspace }}\craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_I18N_DIR: ${{ github.workspace }}\craft-i18n
+          CRAFT_I18N_REQUIRED: "1"
+        run: ./packaging/windows/package.ps1 -Arch x64
+
+      - name: Smoke-test the CLI
+        shell: pwsh
+        run: |
+          $cli = 'D:\t\x86_64-pc-windows-msvc\release\add-photo-cli.exe'
+          & $cli --version
+          if ($LASTEXITCODE -ne 0) { throw "add-photo-cli --version failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: add-photo-windows-x64
+          # The symbols zip stays out of the release; the MSI and the portable zip are what it ships.
+          path: |
+            dist/release/add-photo-*-windows-x64.msi
+            dist/release/add-photo-*-windows-x64-portable.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  lint:
+    name: Lint (fmt, Clippy, layers, wasm)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch craft-fonts
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CRAFT_FONTS_REPO }}
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+
+      - name: Read craft-i18n.rev
+        id: i18n
+        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch craft-i18n
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CRAFT_I18N_REPO }}
+          ref: ${{ steps.i18n.outputs.rev }}
+          path: craft-i18n
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev \
+            libgl1-mesa-dev libgtk-3-dev
+
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup show active-toolchain
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: lint-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: lint-
+
+      - name: fmt, egui-fork, Clippy, layers, panel-commands, scorecard, wasm32 and the i18n report
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
+          CARGO_PROFILE_DEV_DEBUG: "0"
+        run: cargo xtask ci lint
+
+  test-build:
+    name: Build the tests (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+      CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
+      CRAFT_I18N_REQUIRED: "1"
+      # No debuginfo and no symbols in the test binaries (about 6.5 instead of 19 GB); a panic still
+      # names its file and line.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+      ADD_PHOTO_CORPUS_TESTS: "1"
+      ADD_PHOTO_FULL_SWEEP: "0"
+      NEXTEST_ARCHIVE_DIR: ${{ github.workspace }}/archives
+      NEXTEST_ARCHIVE_NAME: tests.tar.zst
+      GATE_SHARDS: "4"
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Fetch craft-fonts
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CRAFT_FONTS_REPO }}
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+
+      - name: Read craft-i18n.rev
+        id: i18n
+        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch craft-i18n
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CRAFT_I18N_REPO }}
+          ref: ${{ steps.i18n.outputs.rev }}
+          path: craft-i18n
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev \
+            libgl1-mesa-dev libgtk-3-dev mesa-vulkan-drivers libvulkan1
+
+      - name: Install Rust (rust-toolchain.toml) and cargo-nextest
+        run: |
+          rustup show active-toolchain
+          curl -LsSf "https://get.nexte.st/$NEXTEST_VERSION/linux" | tar zxf - -C "${CARGO_HOME:-$HOME/.cargo}/bin"
+          cargo nextest --version
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: tests-deps-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: tests-deps-
+
+      - name: Build the tests into one archive per shard
+        run: cargo xtask-gate archive --gpu-shard
+
+      - name: Doctests
+        run: cargo xtask-gate doctest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-archives
+          path: archives/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  test:
+    name: Tests (Linux, shard ${{ matrix.shard }} of 4)
+    needs: test-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      ADD_PHOTO_CORPUS_TESTS: "1"
+      ADD_PHOTO_FULL_SWEEP: "0"
+      GATE_SHARD: ${{ matrix.shard }}
+      GATE_SHARDS: "4"
+      NEXTEST_ARCHIVE_FILE: ${{ github.workspace }}/archives/${{ matrix.shard }}/tests.tar.zst
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-x11-0 libwayland-client0 libx11-6 libxrandr2 libxi6 \
+            libgl1 libgtk-3-0 mesa-vulkan-drivers libvulkan1
+
+      - name: Install Rust (rust-toolchain.toml) and cargo-nextest
+        run: |
+          rustup show active-toolchain
+          curl -LsSf "https://get.nexte.st/$NEXTEST_VERSION/linux" | tar zxf - -C "${CARGO_HOME:-$HOME/.cargo}/bin"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-archives
+          path: archives
+
+      - name: Run this shard
+        run: bash scripts/ci-test-shard.sh --gpu-shard
+
+  release:
+    name: Publish release
+    needs: [windows, lint, test]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    # One release run at a time, never cancelled half-way (the build jobs above may be).
+    concurrency:
+      group: release-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APP_ID: add-photo
+      APP_NAME: ADD Photo
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version and look for its tag
+        id: version
+        run: |
+          version=$(awk '/^\[workspace\.package\]/{p=1;next} /^\[/{p=0} p && /^[[:space:]]*version[[:space:]]*=/{gsub(/.*=[[:space:]]*"|".*/,""); print; exit}' Cargo.toml)
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::could not read a semver [workspace.package] version from Cargo.toml (got '$version')"
+            exit 1
+          fi
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "Tag $tag already exists: nothing to release. Bump [workspace.package] version to publish a new one."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Tag $tag not found: publishing $APP_NAME $version."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download the Windows build
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: add-photo-windows-x64
+          path: release
+
+      - name: Check the files and write SHA256SUMS.txt
+        if: steps.version.outputs.publish == 'true'
+        working-directory: release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          msi="$APP_ID-$VERSION-windows-x64.msi"
+          zip="$APP_ID-$VERSION-windows-x64-portable.zip"
+          for f in "$msi" "$zip"; do
+            if [ ! -s "$f" ]; then
+              echo "::error::$f is missing or empty; the build produced:"
+              ls -la
+              exit 1
+            fi
+          done
+          # Publish exactly these two files, named as ADD Launcher and the updater expect.
+          find . -maxdepth 1 -type f ! -name "$msi" ! -name "$zip" -delete
+          sha256sum "$msi" "$zip" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish the GitHub Release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          # A draft left by an earlier run that failed half-way has no tag yet: replace it.
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+
+          prerelease=()
+          case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
+
+          {
+            echo "$APP_NAME $VERSION for Windows x64."
+            echo
+            echo "- \`$APP_ID-$VERSION-windows-x64.msi\`: installer"
+            echo "- \`$APP_ID-$VERSION-windows-x64-portable.zip\`: portable, no installation (keeps its settings beside the exe)"
+            echo "- \`SHA256SUMS.txt\`: SHA-256 checksums of both files"
+            echo
+            echo "The files are not code-signed yet, so Windows SmartScreen warns on first launch: choose **More info**, then **Run anyway**. ADD Launcher and the in-app updater check every download against SHA256SUMS.txt."
+            echo
+            echo "Built from $GITHUB_SHA by run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+          } > notes.md
+
+          # Upload everything to a draft first, then publish: the tag and the public release only
+          # appear once every file is attached, so nobody sees a release with files missing.
+          gh release create "$TAG" release/* \
+            --draft "${prerelease[@]}" \
+            --target "$GITHUB_SHA" \
+            --title "$APP_NAME $VERSION" \
+            --notes-file notes.md
+          gh release edit "$TAG" --draft=false
+          gh release view "$TAG" --json url,assets --jq '.url, (.assets[] | "  \(.name)  \(.size) bytes")'

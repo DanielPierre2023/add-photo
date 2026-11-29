@@ -13,7 +13,7 @@ use serde_json::json;
 use super::facts::MenuFacts;
 use super::invoke::{panel_alias, proof_preset, workspace_id};
 use super::state::{checked, is_enabled, reveal_label, translated_menu_label};
-use super::{DOCUMENT_ITEM, PhotocraftApp, TOP_MENUS, UI_COMMANDS};
+use super::{AddPhotoApp, DOCUMENT_ITEM, TOP_MENUS, UI_COMMANDS};
 
 /// Is `id` implemented by the engine or the shell (a live menu item)? Shared by the menus and
 /// the parity report ([`crate::parity`]). The command gate asks this for every command a pass
@@ -21,7 +21,7 @@ use super::{DOCUMENT_ITEM, PhotocraftApp, TOP_MENUS, UI_COMMANDS};
 /// the scans of the bridged rows and the workspace commands last.
 pub fn is_live(id: &str) -> bool {
     static UI_IDS: std::sync::OnceLock<std::collections::HashSet<&'static str>> = std::sync::OnceLock::new();
-    photocraft_engine::commands::find(id).is_some()
+    add_photo_engine::commands::find(id).is_some()
         || UI_IDS.get_or_init(|| UI_COMMANDS.iter().map(|c| c.0).collect()).contains(id)
         || id.starts_with(super::DOCUMENT_ITEM)
         || id == "view.proofSetup.custom"
@@ -106,12 +106,12 @@ fn with_english(mut shown: Node, english: &Node) -> Node {
 
 /// The id the model is derived under.
 pub(crate) fn model_id() -> egui::Id {
-    egui::Id::unique("photocraft-menu-model")
+    egui::Id::unique("add-photo-menu-model")
 }
 
 /// The model for the app's current state: derived from its [`MenuFacts`], so it is built again only when one of them
 /// changed. The held bar is replaced only when the new build lays out different menus.
-pub fn model<'a>(app: &'a mut PhotocraftApp, ctx: &egui::Context) -> &'a MenuModel {
+pub fn model<'a>(app: &'a mut AddPhotoApp, ctx: &egui::Context) -> &'a MenuModel {
     let built = {
         let app = &*app;
         derived(ctx, model_id(), &MenuFacts::of(app), || build(app))
@@ -137,7 +137,7 @@ fn find<'a>(rows: &'a mut [Row], id: &str) -> Option<&'a mut Row> {
 
 /// A live row shows the chord the runtime's keymap runs its command for (`commands::chord`: overrides included, a
 /// key another command wins left out); a catalogue row shows its text.
-fn shortcut_of(app: &PhotocraftApp, id: &str, catalogue: Option<&str>) -> Option<Chord> {
+fn shortcut_of(app: &AddPhotoApp, id: &str, catalogue: Option<&str>) -> Option<Chord> {
     if is_live(id) {
         return craft::ui::runtime::commands::chord(app.ctx(), &crate::shortcut_dispatch::keymap_command(id));
     }
@@ -151,7 +151,7 @@ fn shortcut_of(app: &PhotocraftApp, id: &str, catalogue: Option<&str>) -> Option
     }
 }
 
-fn with_state(app: &PhotocraftApp, id: &str, mut row: Row) -> Row {
+fn with_state(app: &AddPhotoApp, id: &str, mut row: Row) -> Row {
     if let Some(on) = checked(app, id) {
         row = row.kind(ItemKind::Check(on));
     }
@@ -169,14 +169,14 @@ fn decorate(row: &mut Row) {
     // ⌥ while choosing an Image › Adjustments item opens it at its last settings (#8900).
     if crate::adjust_dialog::has_dialog(&id) {
         row.alternate = Some(Alternate::new(Mods::ALT, CommandRef::with_params(id, json!({"lastSettings": true}))));
-    } else if let Some(stamp) = photocraft_engine::stamp_cmds::alt_variant(&id) {
+    } else if let Some(stamp) = add_photo_engine::stamp_cmds::alt_variant(&id) {
         row.alternate = Some(Alternate::new(Mods::ALT, CommandRef::new(stamp)));
     }
 }
 
 /// The rows before Edit › Menus customization: every command with its label, shortcut and state.
 /// The Keyboard Shortcuts Menus tab reads these, so hidden rows can be unhidden.
-pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
+pub fn base_rows(app: &AddPhotoApp) -> Vec<Row> {
     // 1) Photoshop's full menu tree, in Photoshop order; live where we implement the command.
     let mut rows: Vec<Row> = crate::menu_catalog::CATALOG
         .iter()
@@ -201,7 +201,7 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
         }
         extra.push(with_state(app, id, row));
     }
-    for c in photocraft_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
+    for c in add_photo_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
         let mut row = Row::new(c.menu, c.id, c.label).enabled(is_enabled(app, c.id));
         if let Some(chord) = shortcut_of(app, c.id, c.shortcut) {
             row = row.shortcut(chord);
@@ -231,7 +231,7 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
     // Layer › Merge Layers reads Merge Group with just a group selected, as in Photoshop (#3832).
     if let Some(st) = app.session.active()
         && st.selected_layers().len() <= 1
-        && st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Group(_)))
+        && st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| matches!(l.content, add_photo_doc::LayerContent::Group(_)))
         && let Some(item) = find(&mut rows, "layer.mergeLayers")
     {
         item.label = "Merge Group".into();
@@ -240,7 +240,7 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
     // On the web it intentionally downloads PNG until the quick-export service supports
     // the other formats; the Layer quick-export command also always produces PNG.
     if let Some(item) = find(&mut rows, "file.export.quickExportAsPng") {
-        use photocraft_engine::prefs::QuickExportFormat;
+        use add_photo_engine::prefs::QuickExportFormat;
         let format = if cfg!(target_arch = "wasm32") {
             "PNG"
         } else {
@@ -349,7 +349,7 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
 
 /// [`base_rows`] as the menus show them: Layer › New's two Background entries narrowed to the one that applies, then
 /// Edit › Menus applied (hidden rows dropped and the chosen colours set).
-pub fn menu_rows(app: &PhotocraftApp) -> Vec<Row> {
+pub fn menu_rows(app: &AddPhotoApp) -> Vec<Row> {
     let mut rows = base_rows(app);
     // Layer › New lists Layer from Background… while the document has a Background (or none is open) and Background
     // from Layer while it has none, in the same slot (#16761). The Keyboard Shortcuts dialog keeps both.
@@ -357,7 +357,7 @@ pub fn menu_rows(app: &PhotocraftApp) -> Vec<Row> {
     let other = if background { "layer.new.backgroundFromLayer" } else { "layer.new.layerFromBackground" };
     rows.retain(|r| r.command.id != other);
     let prefs = app.session.prefs();
-    let hidden = prefs.menus.hidden.iter().filter(|id| photocraft_engine::prefs::MenuCustomization::hideable(id)).cloned();
+    let hidden = prefs.menus.hidden.iter().filter(|id| add_photo_engine::prefs::MenuCustomization::hideable(id)).cloned();
     let colors = if prefs.interface.show_menu_colors {
         prefs.menus.colors.iter().filter_map(|(id, name)| menu_tint(name).map(|c| (id.clone(), c.into()))).collect::<Vec<_>>()
     } else {
@@ -416,7 +416,7 @@ fn put_in_window(bar: &mut MenuBar, node: Node) {
 
 /// The bar a build from `app`'s state lays out now, for trials that check the held model is never stale.
 #[cfg(test)]
-pub(crate) fn fresh_bar(app: &PhotocraftApp) -> MenuBar {
+pub(crate) fn fresh_bar(app: &AddPhotoApp) -> MenuBar {
     build(app).bar
 }
 
@@ -425,7 +425,7 @@ pub(crate) fn target(ctx: &egui::Context) -> Target {
     Target::of_shell(&craft::ui::runtime::windows::shell_of(ctx, egui::ViewportId::ROOT))
 }
 
-fn build(app: &PhotocraftApp) -> Built {
+fn build(app: &AddPhotoApp) -> Built {
     let lang = crate::i18n::current();
     let mut rows = menu_rows(app);
     for row in &mut rows {

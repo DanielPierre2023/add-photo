@@ -1,7 +1,7 @@
 //! The painting commands, one module per tool family, and their command-table fragments.
 
 macro_rules! cmd {
-    ($($spec:tt)*) => { photocraft_engine_core::command_spec!($($spec)*) };
+    ($($spec:tt)*) => { add_photo_engine_core::command_spec!($($spec)*) };
 }
 
 pub mod adjustment_brush_cmds;
@@ -29,7 +29,7 @@ pub(crate) fn has_paintable(s: &crate::Session) -> std::result::Result<(), Strin
         return Ok(());
     }
     let l = crate::active_layer_of(s)?;
-    if matches!(l.content, photocraft_doc::LayerContent::Raster(_)) || l.mask.is_some() {
+    if matches!(l.content, add_photo_doc::LayerContent::Raster(_)) || l.mask.is_some() {
         Ok(())
     } else {
         Err(format!("active layer is {} {} layer without a mask", l.content.article(), l.content.kind_name()))

@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
-default-members = ["crates/*", "apps/photocraft", "apps/photocraft-cli", "xtask"]
+default-members = ["crates/*", "apps/add-photo", "apps/add-photo-cli", "xtask"]
 
 [workspace.package]
 version = "0.23.1"
@@ -12,72 +12,72 @@ rust-version = "1.95"
 [workspace.dependencies]
 # The craft framework through its facade (`craft::ui::…`). The egui `[patch]` below must match
 # `craft::egui_fork::REV` (checked by `cargo xtask ci`).
-craft = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff", default-features = false }
-craft-tracked = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-ui-macros = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
+craft = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc", default-features = false }
+craft-tracked = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-ui-macros = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
 # internal
-photocraft-geom = { path = "crates/geom" }
-photocraft-color = { path = "crates/color" }
-photocraft-raster = { path = "crates/raster" }
-photocraft-doc = { path = "crates/doc" }
-photocraft-ops = { path = "crates/ops" }
-craft-plist = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-psd = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-photocraft-codecs = { package = "craft-image-codecs", git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-photocraft-formats = { package = "craft-file-formats", git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff", features = ["raster-codecs", "pdf", "svg", "ora", "kra", "xcf", "pdn", "raw", "psd", "affinity", "pcraft"] }
-photocraft-raw = { path = "crates/raw" }
-craft-affinity = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-photocraft-compose = { path = "crates/compose" }
-photocraft-gpu = { path = "crates/gpu" }
-photocraft-paint = { path = "crates/paint" }
-photocraft-algo = { path = "crates/algo" }
-photocraft-io = { path = "crates/io" }
-photocraft-text = { path = "crates/text" }
-photocraft-vector = { path = "crates/vector" }
-photocraft-format = { path = "crates/format" }
-photocraft-automation = { path = "crates/automation" }
-photocraft-plugins = { path = "crates/plugins" }
-photocraft-engine = { path = "crates/engine" }
-photocraft-engine-core = { path = "crates/engine-core" }
-photocraft-engine-paint = { path = "crates/engine-paint" }
-photocraft-engine-vector = { path = "crates/engine-vector" }
-photocraft-ui-egui = { path = "crates/ui-egui" }
-photocraft-testkit = { path = "crates/testkit" }
-photocraft-tablet = { path = "crates/tablet" }
-photocraft-ipp = { path = "crates/ipp" }
+add-photo-geom = { path = "crates/geom" }
+add-photo-color = { path = "crates/color" }
+add-photo-raster = { path = "crates/raster" }
+add-photo-doc = { path = "crates/doc" }
+add-photo-ops = { path = "crates/ops" }
+craft-plist = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-psd = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+add-photo-codecs = { package = "craft-image-codecs", git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+add-photo-formats = { package = "craft-file-formats", git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc", features = ["raster-codecs", "pdf", "svg", "ora", "kra", "xcf", "pdn", "raw", "psd", "affinity", "pcraft"] }
+add-photo-raw = { path = "crates/raw" }
+craft-affinity = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+add-photo-compose = { path = "crates/compose" }
+add-photo-gpu = { path = "crates/gpu" }
+add-photo-paint = { path = "crates/paint" }
+add-photo-algo = { path = "crates/algo" }
+add-photo-io = { path = "crates/io" }
+add-photo-text = { path = "crates/text" }
+add-photo-vector = { path = "crates/vector" }
+add-photo-format = { path = "crates/format" }
+add-photo-automation = { path = "crates/automation" }
+add-photo-plugins = { path = "crates/plugins" }
+add-photo-engine = { path = "crates/engine" }
+add-photo-engine-core = { path = "crates/engine-core" }
+add-photo-engine-paint = { path = "crates/engine-paint" }
+add-photo-engine-vector = { path = "crates/engine-vector" }
+add-photo-ui-egui = { path = "crates/ui-egui" }
+add-photo-testkit = { path = "crates/testkit" }
+add-photo-tablet = { path = "crates/tablet" }
+add-photo-ipp = { path = "crates/ipp" }
 
 # external
 # ICC colour management: the shared crate (replaces crates/cms; craft-libs#779).
-craft-cms = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-print = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
+craft-cms = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-print = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
 # HEIC/HEIF: the shared decoder (replaces crates/heif; craft-libs#784).
-craft-heif = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff", features = ["raster", "write-raster"] }
-craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-docpath = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-jpeg = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-pcraft-format = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-pcraft-bundle = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-ora = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-kra = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-xcf = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-pdn = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
+craft-heif = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-pdf = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc", features = ["raster", "write-raster"] }
+craft-xml = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-docpath = { version = "0.1.0", git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-jpeg = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-pcraft-format = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-pcraft-bundle = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-zip = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-ora = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-kra = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-xcf = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-pdn = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
 # Keep the shared embedded-image validation API until the framework revision includes it.
-craft-svg = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff", features = ["tree-render", "tree-render-system-fonts"] }
-craft-raw = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-tiff = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
+craft-svg = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc", features = ["tree-render", "tree-render-system-fonts"] }
+craft-raw = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-tiff = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
 # Camera-field EXIF reader/writer, shared prerequisite craft-libs#1563.
-craft-metadata = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-crs = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-develop = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-craft-develop-model = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
+craft-metadata = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-crs = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-develop = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+craft-develop-model = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
 # Interface translations: lookup, fallback, CLDR plurals and language names over the craft-i18n
-# catalogs that `crates/ui-egui/build.rs` embeds from `CRAFT_I18N_DIR` (storytold/craft-i18n, at
+# catalogs that `crates/ui-egui/build.rs` embeds from `CRAFT_I18N_DIR` (DanielPierre2023/craft-i18n, at
 # the commit in `craft-i18n.rev`). Already in the tree through craft.
-craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
+craft-i18n = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
 # craft-update: app-specific pretend versions apply to startup and manual checks.
-craft-update = { git = "https://github.com/storytold/craft-libs", version = "=0.1.0", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff", features = ["ui"] }
+craft-update = { git = "https://github.com/DanielPierre2023/craft-libs", version = "=0.1.0", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc", features = ["ui"] }
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
@@ -121,13 +121,13 @@ todo = "warn"
 # The settings of craft-libs' `tools/cl` for this workspace (craft-libs docs/development.md, "App workspaces").
 [workspace.metadata.cl]
 # Every cl command selects these packages: each brings features the others lack, so a command that drops one
-# builds a second copy of egui, photocraft-io or craft-affinity and of everything above them.
+# builds a second copy of egui, add-photo-io or craft-affinity and of everything above them.
 selection = [
-    "photocraft-ui-egui", "photocraft-engine", "photocraft-engine-core", "photocraft-engine-paint", "photocraft-engine-vector", "photocraft", "photocraft-algo", "photocraft-automation",
-    "photocraft-text", "photocraft-tablet", "photocraft-cli", "photocraft-paint", "photocraft-io", "photocraft-gpu",
+    "add-photo-ui-egui", "add-photo-engine", "add-photo-engine-core", "add-photo-engine-paint", "add-photo-engine-vector", "add-photo", "add-photo-algo", "add-photo-automation",
+    "add-photo-text", "add-photo-tablet", "add-photo-cli", "add-photo-paint", "add-photo-io", "add-photo-gpu",
 ]
 # Crates whose new builds cl names after a command, besides the framework's.
-tracked = ["egui", "eframe", "photocraft-ui-egui", "photocraft-io", "craft-affinity"]
+tracked = ["egui", "eframe", "add-photo-ui-egui", "add-photo-io", "craft-affinity"]
 # Each changes a build input (the text crate's build script tracks CRAFT_FONTS_DIR), so a command run with a
 # different value rebuilds.
 unset_env = ["RUST_MIN_STACK", "CARGO_INCREMENTAL", "CRAFT_FONTS_DIR"]
@@ -139,22 +139,22 @@ test_threads = 4
 # The one build of each crate a target dir holds after the selection's test build (`cl doctor` compares).
 [workspace.metadata.cl.expected_features]
 egui = ["bytemuck", "default_fonts", "monochrome_emoji_fonts", "persistence", "ron", "serde"]
-photocraft-io = ["pdf-editable", "testgen"]
+add-photo-io = ["pdf-editable", "testgen"]
 craft-affinity = ["synth"]
 craft-ui-contract = ["default", "snapshot", "testing"]
 craft-imaging = ["default", "screen-testing", "ui"]
 
 # The ui-egui lib binary holds most of the unit tests; split, it no longer sets the run's wall time.
 [workspace.metadata.cl.shard]
-"photocraft-ui-egui/photocraft_ui_egui" = 3
+"add-photo-ui-egui/add_photo_ui_egui" = 3
 
 # Seconds per test binary, ordering the first run longest first (later runs use the recorded times).
 [workspace.metadata.cl.default_seconds]
-"photocraft-ui-egui/photocraft_ui_egui" = 389.0
-"photocraft-ui-egui/it" = 221.0
-"photocraft-engine-core/photocraft_engine_core" = 62.0
-"photocraft-engine-paint/photocraft_engine_paint" = 35.0
-"photocraft-engine-vector/photocraft_engine_vector" = 6.0
+"add-photo-ui-egui/add_photo_ui_egui" = 389.0
+"add-photo-ui-egui/it" = 221.0
+"add-photo-engine-core/add_photo_engine_core" = 62.0
+"add-photo-engine-paint/add_photo_engine_paint" = 35.0
+"add-photo-engine-vector/add_photo_engine_vector" = 6.0
 
 # Dependencies carry no debug info: their frames in a backtrace lose file:line, and the target dir
 # and link times shrink. The test profile inherits both settings.
@@ -175,29 +175,29 @@ debug = "line-tables-only"
 # tests run no heavier pixel code of their own (that lives in the crates that stay optimized).
 # Measured on CI: Windows build 18.9 -> 15.4 min, test run 10.0 -> 10.5. `cargo run` and
 # `cargo build` use the dev profile and are unaffected.
-[profile.test.package.photocraft-ui-egui]
+[profile.test.package.add-photo-ui-egui]
 opt-level = 0
 
 # Test builds compile the engine without optimization. Every test job compiles it, and at 0 its
 # test build is about 20% shorter on both Linux and Windows, while its tests run 7-8% longer
 # (measured against crates the setting doesn't touch). Its pixel-heavy neighbours (algo) stay at
 # the dev profile's 1.
-[profile.test.package.photocraft-engine]
+[profile.test.package.add-photo-engine]
 opt-level = 0
-[profile.test.package.photocraft-engine-core]
+[profile.test.package.add-photo-engine-core]
 opt-level = 0
-[profile.test.package.photocraft-engine-paint]
+[profile.test.package.add-photo-engine-paint]
 opt-level = 0
-[profile.test.package.photocraft-engine-vector]
+[profile.test.package.add-photo-engine-vector]
 opt-level = 0
 
 # Only the exhaustive rounding proof needs maximum optimization; algo stays at its usual level.
-[profile.test.package.photocraft-oil-round-proof]
+[profile.test.package.add-photo-oil-round-proof]
 opt-level = 3
 
 # Test builds compile the craft UI framework (the `craft` facade and the craft-libs crates behind
 # it) below the opt-level 2 of `package."*"` above. The workspace unifies the facade's features, so
-# every crate that uses `craft`, photocraft-text included, waits for the whole framework. At 2 the
+# every crate that uses `craft`, add-photo-text included, waits for the whole framework. At 2 the
 # chain from craft-host to the facade took 38 of the 77 build minutes of the Windows unit leg, and
 # rustc shares no generic instantiations across crates at 2 (it does at 0 and 1).
 # The runtime every frame passes through (contract, shell, canvas, panels, widgets, host) builds at
@@ -270,9 +270,9 @@ opt-level = 0
 lto = "thin"
 codegen-units = 1
 
-# The browser build (apps/photocraft-web, `data-cargo-profile` in its index.html). Hosts cap the
+# The browser build (apps/add-photo-web, `data-cargo-profile` in its index.html). Hosts cap the
 # size of a single file (Cloudflare Pages/Workers: 25 MiB), and the wasm is downloaded on every
-# visit, so this profile optimizes for size: opt-level "z" for PhotoCraft's own crates,
+# visit, so this profile optimizes for size: opt-level "z" for ADD Photo's own crates,
 # "s" for dependencies and for the crates that decode files, and 3 for pixel processing (filters
 # and compositing). Dependencies stay at "s": at "z" the whole wasm grows (by 0.4 MB, measured).
 # panic stays the target default (wasm32-unknown-unknown aborts; AGENTS.md's `panic = "unwind"`
@@ -293,21 +293,21 @@ opt-level = "s"
 # Decoding and rasterizing keep their speed.
 [profile.wasm-release.package.craft-image-codecs]
 opt-level = "s"
-[profile.wasm-release.package.photocraft-raw]
+[profile.wasm-release.package.add-photo-raw]
 opt-level = "s"
 [profile.wasm-release.package.craft-heif]
 opt-level = "s"
-[profile.wasm-release.package.photocraft-vector]
+[profile.wasm-release.package.add-photo-vector]
 opt-level = "s"
 
 # Large crates off the per-frame and per-pixel paths: the document model, file parsers run once
 # per open/save, JSON (settings, presets, control channel), SVG parsing, and shader translation
 # (runs when a pipeline is created). "z" keeps the wasm well under the size gate.
-[profile.wasm-release.package.photocraft-doc]
+[profile.wasm-release.package.add-photo-doc]
 opt-level = "z"
 [profile.wasm-release.package.craft-psd]
 opt-level = "z"
-[profile.wasm-release.package.photocraft-format]
+[profile.wasm-release.package.add-photo-format]
 opt-level = "z"
 [profile.wasm-release.package.craft-affinity]
 opt-level = "z"
@@ -334,32 +334,32 @@ opt-level = "z"
 # every interactive filter application; "z" there is the size lever of last resort (−331 KB),
 # taken because the gate is enforced in CI: if browser filters feel too slow, restore 3 here
 # and reclaim the bytes from a feature-gated decoder instead.
-[profile.wasm-release.package.photocraft-raster]
+[profile.wasm-release.package.add-photo-raster]
 opt-level = 3
-[profile.wasm-release.package.photocraft-color]
+[profile.wasm-release.package.add-photo-color]
 opt-level = 3
 [profile.wasm-release.package.craft-cms]
 opt-level = "z"
-[profile.wasm-release.package.photocraft-compose]
+[profile.wasm-release.package.add-photo-compose]
 opt-level = "z"
-[profile.wasm-release.package.photocraft-algo]
+[profile.wasm-release.package.add-photo-algo]
 opt-level = "z"
-[profile.wasm-release.package.photocraft-paint]
+[profile.wasm-release.package.add-photo-paint]
 opt-level = 3
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
 
 [patch.crates-io]
-krilla = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-hayro = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-vello_common = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
-vello_cpu = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
+krilla = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+hayro = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+hayro-interpret = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+hayro-syntax = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+hayro-jbig2 = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+hayro-cmap = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+hayro-postscript = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+linesweeper = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+vello_common = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
+vello_cpu = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "5a73a1c7ce148be4b4c70ad8bd90c3af5fd35fcc" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "932a73b28560acb1a695533307b2cd0d66a42081" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "932a73b28560acb1a695533307b2cd0d66a42081" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "932a73b28560acb1a695533307b2cd0d66a42081" }

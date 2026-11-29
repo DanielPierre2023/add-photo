@@ -5,10 +5,10 @@
 //! mixers (photoshop corpus cmyk8 and cmyk16 channel-mixer.psd) are read, rendered on their inks
 //! against the files' merged images, and saved back byte for byte.
 
+use add_photo_color::{Color, ColorMode, SampleType};
+use add_photo_doc::{Adjustment, Document, Layer, LayerContent, Size};
+use add_photo_io::*;
 use craft_psd::PsdFile;
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Adjustment, Document, Layer, LayerContent, Size};
-use photocraft_io::*;
 
 /// The identity RGB matrix a CMYK mixer carries unused.
 const RGB_IDENTITY: [[f32; 4]; 3] = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]];
@@ -40,7 +40,7 @@ fn exported(d: &Document) -> PsdFile {
 /// as another writer could have stored it.
 fn psd_with_mixr(block: &[u8]) -> Vec<u8> {
     let mut d = Document::with_background("mixer", Size::new(4, 4), ColorMode::Cmyk, SampleType::U8, Color::WHITE);
-    let adj = Adjustment::ChannelMixer { matrix: RGB_IDENTITY, monochrome: false, cmyk: Some(photocraft_doc::adjust::CMYK_MIXER_IDENTITY) };
+    let adj = Adjustment::ChannelMixer { matrix: RGB_IDENTITY, monochrome: false, cmyk: Some(add_photo_doc::adjust::CMYK_MIXER_IDENTITY) };
     d.layers.push(Layer::new("Channel Mixer 1", LayerContent::Adjustment(adj)));
     let mut file = exported(&d);
     let b = file.layers_mut().iter_mut().flat_map(|l| l.blocks.iter_mut()).find(|b| b.key == *b"mixr").unwrap();
@@ -147,7 +147,7 @@ mod corpus {
                 };
                 1.0 - stored
             };
-            let flat = photocraft_compose::flatten_to_surface(doc, doc.pixel_format(), None);
+            let flat = add_photo_compose::flatten_to_surface(doc, doc.pixel_format(), None);
             let mut worst = 0.0f32;
             for y in 0..ht {
                 for x in 0..w {

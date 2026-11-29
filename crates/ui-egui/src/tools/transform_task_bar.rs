@@ -10,7 +10,7 @@ use craft::ui::canvas_controls::TaskBar;
 use craft::ui::contract::{Bind, Props as _, Show as _};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 use crate::state::{FreeTransform, Tool};
 
 enum Action {
@@ -29,7 +29,7 @@ fn shown_id() -> egui::Id {
     egui::Id::unique("free-transform-task-bar-rect")
 }
 
-fn open_box(app: &PhotocraftApp) -> Option<&FreeTransform> {
+fn open_box(app: &AddPhotoApp) -> Option<&FreeTransform> {
     let active = app.session.active()?;
     let preview = app.transform_preview.as_ref()?;
     if !app.ui.panels.context_task_bar
@@ -49,18 +49,18 @@ fn open_box(app: &PhotocraftApp) -> Option<&FreeTransform> {
     })
 }
 
-pub fn eligible(app: &PhotocraftApp) -> bool {
+pub fn eligible(app: &AddPhotoApp) -> bool {
     open_box(app).is_some()
 }
 
-pub(crate) fn shown_rect(app: &PhotocraftApp, ctx: &egui::Context) -> Option<[f32; 4]> {
+pub(crate) fn shown_rect(app: &AddPhotoApp, ctx: &egui::Context) -> Option<[f32; 4]> {
     let session = open_box(app)?.id;
     let shown = ctx.data(|data| data.get_temp::<ShownRect>(shown_id()))?;
     (shown.session == session).then_some(shown.rect)
 }
 
 /// Called on the document's primary canvas, where the framework shows its transform.
-pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) {
+pub fn show(app: &mut AddPhotoApp, ui: &mut egui::Ui, area: egui::Rect) {
     // The canvas run that shows the bar records where; a replay of that run shows it there still.
     let Some(transform) = open_box(app) else {
         ui.ctx().data_mut(|data| data.remove::<ShownRect>(shown_id()));

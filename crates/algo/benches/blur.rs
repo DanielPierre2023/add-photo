@@ -1,9 +1,9 @@
-//! `cargo bench -p photocraft-algo`
+//! `cargo bench -p add-photo-algo`
+use add_photo_algo::{FilterParams, apply};
+use add_photo_color::PixelFormat;
+use add_photo_geom::Rect;
+use add_photo_raster::Surface;
 use criterion::{Criterion, criterion_group, criterion_main};
-use photocraft_algo::{FilterParams, apply};
-use photocraft_color::PixelFormat;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
 
 fn textured(n: u32) -> Surface {
     let r = Rect::new(0, 0, n as i32, n as i32);

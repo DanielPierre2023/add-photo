@@ -1,8 +1,8 @@
 //! Deleting the last anchor of a path (#12764): a saved path may end up empty, everything else
 //! keeps refusing it.
 
-use photocraft_doc::{Path, Subpath};
-use photocraft_geom::Rect;
+use add_photo_doc::{Path, Subpath};
+use add_photo_geom::Rect;
 
 use super::*;
 

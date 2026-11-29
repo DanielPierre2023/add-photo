@@ -2,6 +2,7 @@
 //! `DocumentWindow` for each floating group of `app.ui.document_windows`, with the document's canvas
 //! as its body.
 
+use add_photo_doc::DocId;
 use craft::behavior::canvas::zoom::wrapped_canvas;
 use craft::behavior::kurbo::Size;
 use craft::host::target::WindowState;
@@ -11,11 +12,10 @@ use craft::ui::runtime::windows::WindowHost;
 use craft::ui::shell::{DocumentWindow, Title, TitleBar, Wrapped};
 use craft::window::policy::Frame;
 use egui::{Rect, Vec2, vec2};
-use photocraft_doc::DocId;
 
 use super::canvas_view;
 use super::document_display::CanvasHost;
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 use crate::state::View;
 
 /// The smallest a document window gets: the Zoom Resizes Windows wrap never shrinks it below this.
@@ -31,7 +31,7 @@ fn wants_wrap(preference: bool, before: &View, after: &View) -> bool {
 }
 
 /// Closes the floating window `id`: its own view goes, and its documents return to the docked tabs.
-fn close_window(app: &mut PhotocraftApp, id: u64) {
+fn close_window(app: &mut AddPhotoApp, id: u64) {
     app.ui.window_views.remove(&id);
     app.ui.document_windows.close_window(id);
 }
@@ -40,7 +40,7 @@ fn close_window(app: &mut PhotocraftApp, id: u64) {
 /// group (the first one, or a new one), and a closed document leaves every group, the windows it empties going with
 /// it. The framework keeps groups of document ids and has no add of its own, so a new document floats in a
 /// throwaway window and closing that window docks it.
-pub(crate) fn sync_documents(app: &mut PhotocraftApp, ids: &[DocId]) {
+pub(crate) fn sync_documents(app: &mut AddPhotoApp, ids: &[DocId]) {
     let windows = &mut app.ui.document_windows;
     for group in windows.docked.iter_mut().chain(windows.floating.iter_mut().map(|(group, _)| group)) {
         group.documents.retain(|id| ids.contains(id));
@@ -60,7 +60,7 @@ pub(crate) fn sync_documents(app: &mut PhotocraftApp, ids: &[DocId]) {
 
 /// The floating document windows, each in its own OS window (or on the fallback layer where there is
 /// none). `ui` is the frame's root `Ui`: `DocumentWindow` is a container shown in a parent.
-pub fn extra_windows(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn extra_windows(app: &mut AddPhotoApp, ui: &mut egui::Ui) {
     let windows: Vec<(u64, Rect)> = app.ui.document_windows.floating.iter().map(|(g, rect)| (g.id, *rect)).collect();
     let mut closed = Vec::new();
     let mut docked = Vec::new();
@@ -172,7 +172,7 @@ pub fn extra_windows(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// the app sees neither the press nor the release: the window moving from one pass to the next starts it, the
 /// physical primary button going up (`Services::primary_down`) ends it, and the OS pointer (`Services::cursor_pos`)
 /// says where (#16415).
-fn os_move_dropped(app: &mut PhotocraftApp, ctx: &egui::Context, window: u64, container: egui::Id, bar: Option<Rect>, target: Option<Rect>) -> bool {
+fn os_move_dropped(app: &mut AddPhotoApp, ctx: &egui::Context, window: u64, container: egui::Id, bar: Option<Rect>, target: Option<Rect>) -> bool {
     let host = WindowHost::of(ctx);
     let Some(facts) = host.viewport_of(container).and_then(|viewport| host.facts(viewport)) else { return false };
     let (last_key, moving_key) = (egui::Id::unique(("floating document place", window)), egui::Id::unique(("floating document moving", window)));
@@ -202,7 +202,7 @@ fn os_move_dropped(app: &mut PhotocraftApp, ctx: &egui::Context, window: u64, co
 }
 
 /// Whether this pass ends a move of the floating window `window` by its title bar (`bar`, in the window's points) with
-/// the pointer over `target`, the main window's tab strip in its points (`PhotocraftApp::dock_drop_rect`): the press on
+/// the pointer over `target`, the main window's tab strip in its points (`AddPhotoApp::dock_drop_rect`): the press on
 /// the bar notes where the window was, and the release, which the runtime adds once the OS move ends, docks when the
 /// window moved and the pointer is over the strip (#16415). A click on the bar, which moves nothing, docks nothing.
 fn dropped_on_main(ui: &egui::Ui, window: u64, bar: Rect, target: Option<Rect>) -> bool {
@@ -230,7 +230,7 @@ fn dropped_on_main(ui: &egui::Ui, window: u64, bar: Rect, target: Option<Rect>) 
 /// where its OS window is. The placed rect is the caller's: the framework puts the window back there on every pass, so
 /// without this a move by the title bar or by the OS snapped back at the next pass (#16415). A minimized or maximized
 /// window keeps the normal rect.
-fn follow_os_window(app: &mut PhotocraftApp, ctx: &egui::Context, window: u64, container: egui::Id) {
+fn follow_os_window(app: &mut AddPhotoApp, ctx: &egui::Context, window: u64, container: egui::Id) {
     let host = WindowHost::of(ctx);
     let Some(facts) = host.viewport_of(container).and_then(|viewport| host.facts(viewport)) else { return };
     if facts.state != WindowState::Normal {
@@ -277,7 +277,7 @@ struct ShownBar {
 /// While a framework modal is open in the main viewport, the framework drops presses, keys, wheel
 /// and text in this viewport (`drop_under_modal`) and keeps moves and releases, so the canvas is as
 /// inert as the main one's; no layer of its own is needed here.
-pub(super) fn document_window_canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, window: u64, doc: usize, view: View, focused: bool) -> (View, Rect) {
+pub(super) fn document_window_canvas(app: &mut AddPhotoApp, ui: &mut egui::Ui, window: u64, doc: usize, view: View, focused: bool) -> (View, Rect) {
     let mut out = (view.clone(), Rect::NOTHING);
     egui::CentralPanel::default().frame(egui::Frame::NONE.fill(crate::theme::Tokens::get(ui.ctx()).canvas)).show(ui, |ui| {
         let rect = ui.available_rect_before_wrap();

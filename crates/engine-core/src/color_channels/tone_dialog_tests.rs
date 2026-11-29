@@ -1,7 +1,7 @@
 //! Dialog normalization must retain the command's native per-component interpretation.
 use super::*;
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_geom::Rect;
+use add_photo_color::{ColorMode, PixelFormat, SampleType};
+use add_photo_geom::Rect;
 use serde_json::json;
 
 /// Map inputs, explicit point precedence and native records survive normalization for every

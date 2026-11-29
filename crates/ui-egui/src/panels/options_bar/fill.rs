@@ -1,14 +1,14 @@
 //! The Paint Bucket's members of the options bar, and the Mode list of the Paint Bucket and the stamp tools.
 
+use add_photo_doc::BlendMode;
 use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Entry, Props as _, Show as _, bind_tracked};
 use craft::ui::patterns::blend_keys::{BlendKeyEntry, blend_entries};
 use craft::ui::pickers::Select;
-use photocraft_doc::BlendMode;
 
 use super::labelled;
 use super::paint::PaintMode;
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 use crate::state::Tool;
 use crate::tools::option_cells::number;
 
@@ -94,7 +94,7 @@ pub(crate) const PAINT_BUCKET_TOLERANCE_ALERT: &str = "An integer between 0 and 
 /// takes whole percents 1..100 and Tolerance whole numbers 0..255; a value typed past either range becomes the
 /// closest one with the reference's alert, as does a fraction typed in Tolerance; a fraction typed in Opacity rounds
 /// without one (#12533).
-pub(super) fn members(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn members(app: &mut AddPhotoApp, ui: &mut egui::Ui) {
     if app.ui.tool != Tool::PaintBucket {
         return;
     }

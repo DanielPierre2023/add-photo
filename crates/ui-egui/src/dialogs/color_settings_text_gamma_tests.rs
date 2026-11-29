@@ -5,31 +5,31 @@
 //! becomes 1.23 without one; an empty field puts back its value. OK sends both, so the box off
 //! keeps the value and on again uses it.
 
+use add_photo_engine::color_cmds::{ColorExt, ColorSettings};
 use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::color_cmds::{ColorExt, ColorSettings};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 
 const COMMAND: &str = "edit.colorSettings";
 const BOX: &str = "Blend Text Colors Using Gamma";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<AddPhotoApp>>;
 
 /// Color Settings holding `settings`, opened from the menu and shown through `dialogs::run`.
 fn dialog(settings: ColorSettings) -> (H, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), Default::default());
     app.session.color_mut().settings = settings;
     let mut h = Harness::builder()
         .with_size(egui::vec2(1440.0, 1100.0))
         .with_step_dt(1.0 / 60.0)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<AddPhotoApp>| crate::dialogs::run(app, ui), app);
+    AddPhotoApp::setup_context(&h.ctx, Default::default());
     let ctx = h.ctx.clone();
     let reply = crate::menus::invoke(h.state_mut(), &ctx, COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();

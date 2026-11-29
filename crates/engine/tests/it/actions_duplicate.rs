@@ -1,6 +1,6 @@
 //! Duplicate keeps action identities, complete settings and per-step flags stable.
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::{
+use add_photo_engine::actions_cmds::ActionsExt;
+use add_photo_engine::{
     Session,
     actions_cmds::{Action, ActionColor, ActionList, ActionStep, ActionsFile},
 };

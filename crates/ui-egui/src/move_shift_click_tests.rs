@@ -1,24 +1,24 @@
 //! #11102: Move Auto-Select, Layer, measured selected-ID sets (author comment 6616635118).
 //! Photoshop's scripting activeLayer can stay nonempty when its target-layer list is empty.
 
+use add_photo_doc::LayerId;
+use add_photo_geom::Rect;
 use egui::Modifiers;
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 struct Fixture {
-    app: Box<PhotocraftApp>,
+    app: Box<AddPhotoApp>,
     background: LayerId,
     layers: [LayerId; 3],
 }
 
 impl Fixture {
     fn new() -> Self {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 80, "height": 60})).unwrap();
         app.sync_views();
         let background = app.session.active().unwrap().doc.background().unwrap().id;

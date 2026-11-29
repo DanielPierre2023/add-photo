@@ -7,12 +7,12 @@
 
 use crate::common;
 
+use add_photo_color::{ColorMode, SampleType};
+use add_photo_doc::Document;
+use add_photo_geom::{Rect, Size};
+use add_photo_io::*;
 use common::raster;
 use craft_psd::PsdFile;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::Document;
-use photocraft_geom::{Rect, Size};
-use photocraft_io::*;
 
 /// The unicode alpha channel names (resource 1045), empty without it.
 fn names(file: &PsdFile) -> Vec<String> {

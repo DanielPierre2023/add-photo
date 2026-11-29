@@ -5,6 +5,7 @@
 
 use std::{sync::Arc, time::Instant};
 
+use add_photo_testkit::perf::{Summary, report, row, write_report};
 use craft::behavior::CanvasView;
 use craft::behavior::kurbo::{Point, Size};
 use craft::draw::ui::pen::PenTool;
@@ -13,7 +14,6 @@ use craft::ui::canvas::{Canvas, CanvasTool, ToolHost, tool_pass};
 use craft::ui::contract::{Props as _, ShowContainer as _};
 use craft::ui::testing::{Frames, install_spec, pointer};
 use egui::{CursorIcon, Event, pos2};
-use photocraft_testkit::perf::{Summary, report, row, write_report};
 use serde_json::json;
 
 const BENCH: &str = "pen_cursor_bench";

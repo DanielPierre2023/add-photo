@@ -1,7 +1,7 @@
 use craft::ui::contract::Show as _;
 use craft::ui::shell::{Title, TitleBar};
 
-use super::{PhotocraftApp, brand};
+use super::{AddPhotoApp, brand};
 
 // ----------------------------------------------------------------------------- title bar
 
@@ -10,7 +10,7 @@ use super::{PhotocraftApp, brand};
 /// Window › Workspace, Edit › Search and Window › Appearance (#13577).
 /// The framework `TitleBar` follows the window's frame: with the app's own frame (Windows and Linux) it is also the
 /// window's title bar and the caption buttons take its ends; with the system's frame it shows the content and no title.
-pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn title_bar(app: &mut AddPhotoApp, ui: &mut egui::Ui) {
     let title = title_text(app);
     let out = TitleBar::new().show_titled(
         ui,
@@ -33,11 +33,11 @@ pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// The title the bar shows: the active document's name with a dot when it has unsaved changes, or the app name with
 /// no document open. With Preferences › Interface › Show File Name In Title off, the file name drops out and the app
 /// name (and the dot) remains, since the tabs already name the file (#5037).
-pub(crate) fn title_text(app: &PhotocraftApp) -> String {
+pub(crate) fn title_text(app: &AddPhotoApp) -> String {
     title_text_for(app, crate::os_window::identity())
 }
 
-fn title_text_for(app: &PhotocraftApp, identity: crate::os_window::LaunchIdentity) -> String {
+fn title_text_for(app: &AddPhotoApp, identity: crate::os_window::LaunchIdentity) -> String {
     let document = app.session.active().map(|d| (d.doc.name.as_str(), d.is_dirty()));
     crate::channel_titles::drawn_title(
         crate::os_window::name_for(identity),
@@ -49,11 +49,11 @@ fn title_text_for(app: &PhotocraftApp, identity: crate::os_window::LaunchIdentit
 
 /// The OS window title retains its channel through document/dirty/preference changes.
 /// Stable formatting is unchanged; Nightly never falls back to the stable brand name.
-pub fn window_title(app: &PhotocraftApp) -> String {
+pub fn window_title(app: &AddPhotoApp) -> String {
     window_title_for(app, crate::os_window::identity())
 }
 
-fn window_title_for(app: &PhotocraftApp, identity: crate::os_window::LaunchIdentity) -> String {
+fn window_title_for(app: &AddPhotoApp, identity: crate::os_window::LaunchIdentity) -> String {
     let document = app.session.active().map(|d| (d.doc.name.as_str(), d.is_dirty()));
     crate::channel_titles::os_title(crate::os_window::name_for(identity), document, app.session.prefs().interface.show_file_name_in_title)
 }

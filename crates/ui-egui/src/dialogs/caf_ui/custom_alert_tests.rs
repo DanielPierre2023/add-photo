@@ -11,8 +11,8 @@ use super::*;
 use crate::control::dialogs::workspace_ui;
 
 /// A 160 × 120 document with a striped layer and a 24 px square selected.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<AddPhotoApp> {
+    let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 160, "height": 120, "background": "white"})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     for x in (0..160).step_by(10) {
@@ -25,14 +25,14 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// One pass of the host with the app's taker, as a frame runs them.
-fn pass(app: &mut PhotocraftApp) {
+fn pass(app: &mut AddPhotoApp) {
     let ctx = app.ctx().clone();
     crate::canvas::testing::frame(app);
     take(app, &ctx);
 }
 
 /// Chooses `sampling` in the open workspace, then the passes that report it.
-fn choose(app: &mut PhotocraftApp, sampling: &str) {
+fn choose(app: &mut AddPhotoApp, sampling: &str) {
     let ctx = app.ctx().clone();
     workspace_ui(app, &ctx, CMD, &json!({"sampling": sampling})).unwrap();
     pass(app);
@@ -40,28 +40,28 @@ fn choose(app: &mut PhotocraftApp, sampling: &str) {
 }
 
 /// The open "Don't show again" alerts.
-fn alerts(app: &PhotocraftApp) -> Vec<craft::ui::dialog::DialogId> {
+fn alerts(app: &AddPhotoApp) -> Vec<craft::ui::dialog::DialogId> {
     crate::dialogs::alerts::alerts(app)
 }
 
 /// Whether the dialog host, drawn, shows `text` (the prompt keeps its message to itself).
-fn shows(app: Box<PhotocraftApp>, text: &str) -> (bool, Box<PhotocraftApp>) {
+fn shows(app: Box<AddPhotoApp>, text: &str) -> (bool, Box<AddPhotoApp>) {
     let mut h = egui_kittest::Harness::builder()
         .with_size(egui::vec2(1440.0, 900.0))
         .with_max_steps(16)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<AddPhotoApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(2);
     let found = h.query_all_by_label_contains(text).next().is_some();
     (found, h.into_state())
 }
 
-fn facts(app: &PhotocraftApp) -> Value {
+fn facts(app: &AddPhotoApp) -> Value {
     describe(app).expect("the workspace is open")
 }
 
 /// OK on the open alert.
-fn press_ok(app: &mut PhotocraftApp) {
+fn press_ok(app: &mut AddPhotoApp) {
     let ctx = app.ctx().clone();
     let id = crate::dialogs::alerts::alerts(app)[0];
     assert!(app.framework.dialogs.confirm_by_id(&ctx, id));
@@ -70,7 +70,7 @@ fn press_ok(app: &mut PhotocraftApp) {
 }
 
 /// The alert's "Don't show again" box is there (an `alert_once` prompt).
-fn shows_dont_show_again(app: &mut PhotocraftApp) -> bool {
+fn shows_dont_show_again(app: &mut AddPhotoApp) -> bool {
     crate::dialogs::alerts::prompt_tagged::<crate::dialogs::alerts::AlertOnce>(app).is_some()
 }
 

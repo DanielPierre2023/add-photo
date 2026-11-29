@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-engine-paint"
+name = "add-photo-engine-paint"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,22 +8,22 @@ license.workspace = true
 workspace = true
 
 # The painting commands of the engine (photocraft#15710): brushes, erasers, retouching, fills,
-# gradients, red eye, samplers, stamps and the Move tool's picking. Built on photocraft-engine-core.
+# gradients, red eye, samplers, stamps and the Move tool's picking. Built on add-photo-engine-core.
 [dependencies]
-photocraft-engine-core = { workspace = true }
+add-photo-engine-core = { workspace = true }
 craft-cms = { workspace = true }
-photocraft-algo = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-compose = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-geom = { workspace = true }
-photocraft-io = { workspace = true }
-photocraft-paint = { workspace = true }
-photocraft-raster = { workspace = true }
+add-photo-algo = { workspace = true }
+add-photo-color = { workspace = true }
+add-photo-compose = { workspace = true }
+add-photo-doc = { workspace = true }
+add-photo-geom = { workspace = true }
+add-photo-io = { workspace = true }
+add-photo-paint = { workspace = true }
+add-photo-raster = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
 # Core's allocation failpoints, which the brush and fill tests arm.
 [dev-dependencies]
-photocraft-engine-core = { workspace = true, features = ["failpoints"] }
+add-photo-engine-core = { workspace = true, features = ["failpoints"] }

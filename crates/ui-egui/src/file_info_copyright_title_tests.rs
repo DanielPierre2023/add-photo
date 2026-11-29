@@ -3,22 +3,22 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 
 use super::{tab_title_at, titled_name};
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<AddPhotoApp> {
+    let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30, "name": "oracle"})).unwrap();
     app
 }
 
 /// The tab's title; the tab's modified mark is not part of the text.
-fn title(app: &PhotocraftApp) -> String {
+fn title(app: &AddPhotoApp) -> String {
     tab_title_at(app, 0, 100.0)
 }
 
-fn status(app: &mut PhotocraftApp, status: &str) {
+fn status(app: &mut AddPhotoApp, status: &str) {
     app.run("file.fileInfo", json!({"copyrightStatus": status})).unwrap();
 }
 

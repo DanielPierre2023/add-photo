@@ -2,6 +2,7 @@
 //! Subfolders, Suppress File Open Options Dialogs and Suppress Color Profile Warnings, in that order
 //! under the Set and Action choices and all off, and OK saves what they show in the droplet.
 
+use add_photo_engine::actions_cmds::ActionsExt;
 use craft::automation::actions::{Action, ActionStep};
 use craft::automation::ui::actions::ActionSelection;
 use craft::ui::dialog::DialogId;
@@ -9,20 +10,19 @@ use egui::accesskit::{Role, Toggled};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::actions_cmds::ActionsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 
 /// The Play checkboxes, top to bottom.
 const PLAY: [&str; 4] =
     ["Override Action \"Open\" Commands", "Include All Subfolders", "Suppress File Open Options Dialogs", "Suppress Color Profile Warnings"];
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<AddPhotoApp>>;
 
 /// The app with an action "Invert" in set "Tools" selected, and the Create Droplet dialog open on it.
 fn open_dialog() -> (H, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), crate::Services::default());
     let mut action = Action::new("Invert", vec![ActionStep::new("image.adjustments.invert", json!({}))]);
     action.set = Some("Tools".into());
     app.session.actions_mut().list.push(action).unwrap();
@@ -32,8 +32,8 @@ fn open_dialog() -> (H, DialogId) {
         .with_size(vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<AddPhotoApp>| crate::dialogs::run(app, ui), app);
+    AddPhotoApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     (h, id)
 }

@@ -10,9 +10,12 @@
 //! The function reads no input and drains no queue: a second pass in one frame shows the value as the first left it and
 //! reports only its own events and asks.
 
-use photocraft_engine::presets::PresetsExt;
+use add_photo_engine::presets::PresetsExt;
 use std::sync::Arc;
 
+use add_photo_doc::LayerId;
+use add_photo_engine::adjust_params::HUE_RANGES;
+use add_photo_engine::presets::gradients::StopColor;
 use craft::behavior::{EditEvent, EditEvents, Mixed};
 use craft::color_ui::ui::gradient::{ColorStop, GradientStops};
 use craft::draw::ui::gradient::{GradientGroup, GradientItem, GradientMap, GradientMapEditor, GradientMapOutput};
@@ -27,13 +30,10 @@ use craft::ui::contract::Bind;
 use craft::ui::runtime::env::Env;
 use craft::ui::runtime::requests::ColorRequest;
 use egui::Ui;
-use photocraft_doc::LayerId;
-use photocraft_engine::adjust_params::HUE_RANGES;
-use photocraft_engine::presets::gradients::StopColor;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 
 mod session;
 pub mod values;
@@ -427,7 +427,7 @@ pub fn answer_auto(value: &mut AdjustValue, weights: &Value) -> bool {
 /// Black & White's Auto (#9269): the weights `image.adjustments.blackWhite.auto` finds for `layer` (an adjustment
 /// layer: the image under it; a pixel layer: its pixels; with `filter`, the smart object's pixels below that smart
 /// filter). The caller writes them into its value with [`answer_auto`].
-pub fn black_white_auto(app: &mut PhotocraftApp, layer: Option<LayerId>, filter: Option<u64>) -> Result<Value, String> {
+pub fn black_white_auto(app: &mut AddPhotoApp, layer: Option<LayerId>, filter: Option<u64>) -> Result<Value, String> {
     let mut params = layer.map_or(json!({}), |id| json!({"layer": id.0}));
     if let Some(index) = filter {
         params["filter"] = json!(index);
@@ -436,19 +436,19 @@ pub fn black_white_auto(app: &mut PhotocraftApp, layer: Option<LayerId>, filter:
 }
 
 /// Whether a document of this mode edits Levels/Curves through a single Gray channel.
-pub fn is_gray(mode: photocraft_doc::ColorMode) -> bool {
-    matches!(mode, photocraft_doc::ColorMode::Grayscale | photocraft_doc::ColorMode::Duotone | photocraft_doc::ColorMode::Bitmap)
+pub fn is_gray(mode: add_photo_doc::ColorMode) -> bool {
+    matches!(mode, add_photo_doc::ColorMode::Grayscale | add_photo_doc::ColorMode::Duotone | add_photo_doc::ColorMode::Bitmap)
 }
 
 /// The current foreground and background colours.
-pub fn swatches(app: &PhotocraftApp) -> [[f32; 3]; 2] {
+pub fn swatches(app: &AddPhotoApp) -> [[f32; 3]; 2] {
     let c = |x: [f32; 4]| [x[0], x[1], x[2]];
     [c(app.session.tools.foreground), c(app.session.tools.background)]
 }
 
 /// The session's gradient presets as the Gradient Map picker takes them: colour stops only, the Foreground and
 /// Background stops resolved to the current swatches. Converted once when the dialog opens.
-pub fn gradient_presets(app: &PhotocraftApp) -> Vec<GradientGroup> {
+pub fn gradient_presets(app: &AddPhotoApp) -> Vec<GradientGroup> {
     let [foreground, background] = swatches(app);
     let resolved = |color: &StopColor| match color {
         StopColor::Foreground => foreground,
@@ -480,7 +480,7 @@ pub fn gradient_presets(app: &PhotocraftApp) -> Vec<GradientGroup> {
 mod tests {
     use super::values::{ValueCx, from_params};
     use super::*;
-    use photocraft_doc::ColorMode;
+    use add_photo_doc::ColorMode;
 
     /// The `kind` tag is the key `set_json_field` replaces and the name `KINDS` lists: every kind's value carries its own.
     #[test]

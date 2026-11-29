@@ -41,7 +41,7 @@ pub struct ToolOptions {
     /// Remove tool: each stroke is filled when released (Photoshop's default). Off, the strokes
     /// collect as a tint on the canvas and ↩ applies them together (Esc drops them).
     pub remove_after_each_stroke: bool,
-    /// Adjustment Brush: the Adjustment dropdown's entry (`photocraft_engine::adjustment_brush_cmds::ENTRIES`).
+    /// Adjustment Brush: the Adjustment dropdown's entry (`add_photo_engine::adjustment_brush_cmds::ENTRIES`).
     pub adjustment_brush_kind: String,
     /// Adjustment Brush: Subtract (paints black into the mask) instead of Add.
     pub adjustment_brush_subtract: bool,
@@ -61,12 +61,12 @@ pub struct ToolOptions {
     /// true = "Classic gradient" (paints the pixels).
     pub gradient_classic: bool,
     /// Blend mode used by both live and classic gradient drags.
-    pub gradient_blend_mode: photocraft_color::BlendMode,
+    pub gradient_blend_mode: add_photo_color::BlendMode,
     pub fill_opacity: f32,
     /// Paint Bucket fill source: false = Foreground colour, true = Pattern (Patterns panel selection).
     pub bucket_fill_pattern: bool,
     /// Paint Bucket › Mode (any layer mode; Clear is `bucket_clear`).
-    pub bucket_blend_mode: photocraft_color::BlendMode,
+    pub bucket_blend_mode: add_photo_color::BlendMode,
     /// Paint Bucket › Mode: Clear, which erases the filled area (see `brush_clear`).
     pub bucket_clear: bool,
     /// Type tool: family, style name, size (pt), anti-aliasing and paragraph alignment.
@@ -130,7 +130,7 @@ pub struct ToolOptions {
     pub protect_detail: bool,
     pub finger_painting: bool,
     /// Smudge › Mode (#12959): Normal, Darken, Lighten, Hue, Saturation, Color or Luminosity.
-    pub smudge_mode: photocraft_color::BlendMode,
+    pub smudge_mode: add_photo_color::BlendMode,
     /// Quick Selection enhance edge.
     pub enhance_edge: bool,
     /// Pen: a work path or a shape layer.
@@ -156,8 +156,8 @@ pub struct ToolOptions {
     pub shape_stroke: crate::shape_stroke_ui::StrokeOptions,
     /// Shape tools: the gradient the next shape's fill / stroke takes (the swatches' Gradient
     /// tab) instead of the foreground / background colour; `None` = the colour.
-    pub shape_fill_gradient: Option<photocraft_doc::Fill>,
-    pub shape_stroke_gradient: Option<photocraft_doc::Fill>,
+    pub shape_fill_gradient: Option<add_photo_doc::Fill>,
+    pub shape_stroke_gradient: Option<add_photo_doc::Fill>,
     pub corner_radius: f32,
     /// The shape tools' and the Pen's (Shape mode) one Align Edges checkbox, as in the reference
     /// application: a drag lands on whole pixels, and the new shape layer gets Align Edges
@@ -210,7 +210,7 @@ pub struct ToolOptions {
     pub marquee_width: f32,
     #[serde(default = "one")]
     pub marquee_height: f32,
-    /// The unit Fixed Size's Width and Height show (a [`photocraft_engine::prefs::Unit`] name,
+    /// The unit Fixed Size's Width and Height show (a [`add_photo_engine::prefs::Unit`] name,
     /// picked by right-clicking them); the size itself stays in pixels (#7910).
     #[serde(default = "default_marquee_unit")]
     pub marquee_unit: String,
@@ -470,7 +470,7 @@ impl Default for ToolOptions {
             object_hard_edge: true,
             remove_new_layer: false,
             remove_after_each_stroke: true,
-            adjustment_brush_kind: photocraft_engine::adjustment_brush_cmds::DEFAULT_KIND.into(),
+            adjustment_brush_kind: add_photo_engine::adjustment_brush_cmds::DEFAULT_KIND.into(),
             adjustment_brush_subtract: false,
             adjustment_brush_overlay: false,
             adjustment_brush_followed: None,
@@ -479,10 +479,10 @@ impl Default for ToolOptions {
             gradient_reverse: false,
             gradient_dither: true,
             gradient_classic: false,
-            gradient_blend_mode: photocraft_color::BlendMode::Normal,
+            gradient_blend_mode: add_photo_color::BlendMode::Normal,
             fill_opacity: 100.0,
             bucket_fill_pattern: false,
-            bucket_blend_mode: photocraft_color::BlendMode::Normal,
+            bucket_blend_mode: add_photo_color::BlendMode::Normal,
             bucket_clear: false,
             type_font: "Inter".into(),
             type_style: "Regular".into(),
@@ -516,7 +516,7 @@ impl Default for ToolOptions {
             strength: 50.0,
             protect_detail: true,
             finger_painting: false,
-            smudge_mode: photocraft_color::BlendMode::Normal,
+            smudge_mode: add_photo_color::BlendMode::Normal,
             enhance_edge: false,
             vector_mode: VectorMode::Path,
             pen_path_op: default_pen_path_op(),

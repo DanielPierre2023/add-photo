@@ -7,11 +7,11 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use add_photo_doc::LayerContent;
+use add_photo_geom::Rect;
+use add_photo_io::{ImportOptions, IoError, import_with_options_and_interrupt};
+use add_photo_raster::Interrupt;
 use lopdf::{Document as PdfDocument, Object, Stream, dictionary};
-use photocraft_doc::LayerContent;
-use photocraft_geom::Rect;
-use photocraft_io::{ImportOptions, IoError, import_with_options_and_interrupt};
-use photocraft_raster::Interrupt;
 
 const PAGE_W: f64 = 200.0;
 const PAGE_H: f64 = 100.0;
@@ -93,7 +93,7 @@ fn one_page_pdf(width: f32, height: f32) -> Vec<u8> {
 }
 
 /// The first artboard rectangle of `document`.
-fn first_artboard(document: &photocraft_doc::Document) -> Rect {
+fn first_artboard(document: &add_photo_doc::Document) -> Rect {
     let layer = document.layers.first().expect("an imported page group");
     let group = match &layer.content {
         LayerContent::Group(group) => group,

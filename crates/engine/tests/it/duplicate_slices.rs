@@ -1,5 +1,5 @@
-use photocraft_doc::SliceOrigin;
-use photocraft_engine::Session;
+use add_photo_doc::SliceOrigin;
+use add_photo_engine::Session;
 use serde_json::{Value, json};
 
 fn sliced() -> Session {

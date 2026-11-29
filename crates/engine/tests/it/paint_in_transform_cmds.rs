@@ -1,10 +1,10 @@
 //! Tests that run paint commands, moved from the engine-core `transform_cmds` tests: 3 test(s).
 
-use photocraft_color::PixelFormat;
-use photocraft_engine::Session;
-use photocraft_engine::transform_cmds::*;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use add_photo_color::PixelFormat;
+use add_photo_engine::Session;
+use add_photo_engine::transform_cmds::*;
+use add_photo_geom::Rect;
+use add_photo_raster::Surface;
 use serde_json::json;
 
 fn session() -> Session {

@@ -1,6 +1,8 @@
 //! The Brush, Pencil, Eraser and Mixer Brush members of the options bar: the host's preset picker
 //! and settings toggle, the framework's `PaintBar`, and the symmetry menu.
 
+use add_photo_doc::BlendMode;
+use add_photo_paint::BrushSettings;
 use craft::draw::ui::symmetry::SymmetryCommand;
 use craft::draw::ui::{EraserMode, MixerLoad, MixerValues, PaintBar, PaintTool, PaintValues, Smoothing};
 use craft::theme::Srgba;
@@ -10,11 +12,9 @@ use craft::ui::dialog::{Alert, HostedAlert};
 use craft::ui::patterns::blend_keys::{BlendKeyEntry, blend_entries};
 use craft::ui::runtime::env::{Env, Label};
 use craft::ui::text::RangeAlert;
-use photocraft_doc::BlendMode;
-use photocraft_paint::BrushSettings;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 use crate::brush_mode_menu;
 use crate::state::Tool;
 
@@ -96,7 +96,7 @@ fn mode_entries() -> Vec<Entry<PaintMode>> {
 /// are fractions 0..1 in the brush and in the bar.
 // The framework's value structs are `#[non_exhaustive]`, so they are built from their defaults.
 #[allow(clippy::field_reassign_with_default)]
-fn paint_values(app: &PhotocraftApp, tool: Tool, b: &BrushSettings) -> PaintValues<PaintMode> {
+fn paint_values(app: &AddPhotoApp, tool: Tool, b: &BrushSettings) -> PaintValues<PaintMode> {
     let o = &app.ui.tool_options;
     let clear_flag = match tool {
         Tool::Brush => o.brush_clear,
@@ -144,7 +144,7 @@ fn paint_values(app: &PhotocraftApp, tool: Tool, b: &BrushSettings) -> PaintValu
 
 /// What the Mixer Brush holds, as the Current Brush Load swatch shows it: the sampled tip image of an Alt-click while
 /// the foreground stays, else the loaded colour, else nothing (a clean brush).
-fn mixer_load(app: &PhotocraftApp) -> MixerLoad {
+fn mixer_load(app: &AddPhotoApp) -> MixerLoad {
     let mixer = &app.session.tools.mixer;
     let foreground = app.session.tools.foreground;
     match mixer.next_load(foreground) {
@@ -164,7 +164,7 @@ pub(crate) fn mixer_load_image(load: &[[f32; 4]]) -> egui::ColorImage {
 
 /// Writes the bar's `after` values onto `brush` and the tool options. Only what differs from
 /// `before` is written, so a Mode list that shows Clear because `~` is held does not store it.
-fn apply_values(app: &mut PhotocraftApp, tool: Tool, brush: &mut BrushSettings, before: &PaintValues<PaintMode>, after: &PaintValues<PaintMode>) {
+fn apply_values(app: &mut AddPhotoApp, tool: Tool, brush: &mut BrushSettings, before: &PaintValues<PaintMode>, after: &PaintValues<PaintMode>) {
     // The brush keeps at least 1 % opacity and flow (0 % paints nothing, #11812).
     // PLAN: PaintBar's Opacity and Flow fields range over 0..=100, so a typed 0 on the Eraser reports no
     // `out_of_range` and shows no alert (the old bar's range started at 1); pn.C18's owner decides the range.
@@ -222,8 +222,8 @@ fn apply_values(app: &mut PhotocraftApp, tool: Tool, brush: &mut BrushSettings, 
 
 /// The Eraser's range alert for a value typed out of range. One alert at a time: a second typed
 /// value while one is open adds none.
-fn open_range_alert(app: &mut PhotocraftApp, ui: &egui::Ui, range: &RangeAlert) {
-    let alert = Alert::range(tl!("PhotoCraft").to_owned(), range, &Env::of(ui));
+fn open_range_alert(app: &mut AddPhotoApp, ui: &egui::Ui, range: &RangeAlert) {
+    let alert = Alert::range(tl!("ADD Photo").to_owned(), range, &Env::of(ui));
     // An `Err` is the alert that was not opened because one is already up.
     let _ = app.framework.dialogs.open_unless_open(HostedAlert::new(alert));
 }
@@ -263,7 +263,7 @@ enum PaintEvent {
 /// A pass applies only its own edits: the values are read from the app at the start of each pass and `PaintBar`
 /// reports an edit only in the run that read the input, so a second pass in the same frame sees the stored result and
 /// writes nothing.
-pub(super) fn members(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bool {
+pub(super) fn members(app: &mut AddPhotoApp, ui: &mut egui::Ui, tool: Tool) -> bool {
     let Some(paint) = paint_tool(tool) else { return false };
     // The picker and its settings toggle are the host's; a Block-mode Eraser has no brush behind them.
     let block = crate::eraser_ui::block_mode(app, tool);
@@ -343,7 +343,7 @@ fn paint_view(props: &mut PaintProps<'_>, ui: &mut egui::Ui) {
 }
 
 /// Puts a command's error on the status line.
-fn report(app: &mut PhotocraftApp, result: Result<serde_json::Value, String>) {
+fn report(app: &mut AddPhotoApp, result: Result<serde_json::Value, String>) {
     if let Err(e) = result {
         app.ui.status = e;
         app.ui.status_error = true;

@@ -1,10 +1,10 @@
 //! #14038: File › New keeps each created document in Recent. The heading and the four-card grid are the shared
 //! dialog's; the list itself is the engine's, so these tests go through the hosted dialog and the preferences.
 
+use add_photo_engine::Session;
+use add_photo_engine::prefs::SavedPrefsExt;
+use add_photo_engine::presets::PresetsExt;
 use craft::behavior::PixelSize;
-use photocraft_engine::Session;
-use photocraft_engine::prefs::SavedPrefsExt;
-use photocraft_engine::presets::PresetsExt;
 
 use crate::new_doc_remember_tests::{AppHarness, app, harness, open, options, press_create, set_options};
 

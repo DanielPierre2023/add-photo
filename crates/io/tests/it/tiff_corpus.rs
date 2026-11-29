@@ -1,6 +1,6 @@
 //! Layered TIFF against the real-file corpora (feature `corpus`; `cargo xtask test-corpus`): every
-//! PSD of the run (every file of psd, psd-tools and photoshop with `PHOTOCRAFT_FULL_SWEEP=1`, the
-//! psd-tools sample of `photocraft_testkit::corpus` otherwise) that imports is written as a layered
+//! PSD of the run (every file of psd, psd-tools and photoshop with `ADD_PHOTO_FULL_SWEEP=1`, the
+//! psd-tools sample of `add_photo_testkit::corpus` otherwise) that imports is written as a layered
 //! TIFF and read back, and the result must equal
 //! the PSD round trip of the same document: the same layer structure (count, names, kinds) and
 //! the same render (within one 8-bit step). The layers go through the same PSD mapping in both
@@ -12,13 +12,13 @@
 //! every block of every corpus file (effects, type, smart objects, adjustments, paths, …) is
 //! converted to little-endian on the way out and back on the way in. Blocks the transcoder
 //! doesn't know are dropped with a warning; the test lists the keys it saw dropped, and fails
-//! if any of them is one `photocraft-io` maps (a loss of fidelity we can fix).
+//! if any of them is one `add-photo-io` maps (a loss of fidelity we can fix).
 #![cfg(feature = "corpus")]
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use photocraft_doc::{Document, Layer};
-use photocraft_io::*;
+use add_photo_doc::{Document, Layer};
+use add_photo_io::*;
 
 fn structure(layers: &[Layer], out: &mut Vec<String>, depth: usize) {
     for l in layers {
@@ -32,7 +32,7 @@ fn structure(layers: &[Layer], out: &mut Vec<String>, depth: usize) {
             l.mask.is_some(),
             l.effects.items.len()
         ));
-        if let photocraft_doc::LayerContent::Group(g) = &l.content {
+        if let add_photo_doc::LayerContent::Group(g) = &l.content {
             structure(&g.children, out, depth + 1);
         }
     }
@@ -55,11 +55,11 @@ const SAMPLE_TESTED_FLOOR: usize = 20;
 
 #[test]
 fn corpus_round_trips_through_layered_tiff() {
-    let root = photocraft_testkit::corpus::root();
-    let full = photocraft_testkit::full_sweep();
+    let root = add_photo_testkit::corpus::root();
+    let full = add_photo_testkit::full_sweep();
     // Six encodes, decodes and renders per file: other runs keep to the psd-tools sample.
     let dirs: &[&str] = if full { &["psd", "psd-tools", "photoshop"] } else { &["psd-tools"] };
-    let files: Vec<_> = dirs.iter().flat_map(|d| photocraft_testkit::corpus::psd_files(d)).collect();
+    let files: Vec<_> = dirs.iter().flat_map(|d| add_photo_testkit::corpus::psd_files(d)).collect();
     assert!(!files.is_empty());
     let (mut tested, mut crashes, mut failures) = (0usize, Vec::new(), Vec::new());
     let mut dropped: std::collections::BTreeMap<String, usize> = Default::default();
@@ -70,8 +70,8 @@ fn corpus_round_trips_through_layered_tiff() {
         let doc = imported.document;
         // Only modes a TIFF holds; everything else is saved flat by design. Multichannel documents
         // have no layers at all (their channels are the image): nothing here to test.
-        if !matches!(doc.pixel_format().mode, photocraft_color::ColorMode::Grayscale | photocraft_color::ColorMode::Rgb | photocraft_color::ColorMode::Cmyk)
-            || doc.mode == photocraft_color::ColorMode::Multichannel
+        if !matches!(doc.pixel_format().mode, add_photo_color::ColorMode::Grayscale | add_photo_color::ColorMode::Rgb | add_photo_color::ColorMode::Cmyk)
+            || doc.mode == add_photo_color::ColorMode::Multichannel
         {
             continue;
         }
@@ -106,16 +106,16 @@ fn corpus_round_trips_through_layered_tiff() {
                 d.channels.clear();
                 // A flat Duotone is written as its inks rendered in RGB (as for any flat format).
                 if flat
-                    && d.mode == photocraft_color::ColorMode::Duotone
+                    && d.mode == add_photo_color::ColorMode::Duotone
                     && let Some(duo) = d.duotone.take()
                 {
-                    d.layers.push(Layer::new("Duotone", photocraft_doc::LayerContent::Adjustment(duo.display_adjustment())));
-                    d.mode = photocraft_color::ColorMode::Rgb;
+                    d.layers.push(Layer::new("Duotone", add_photo_doc::LayerContent::Adjustment(duo.display_adjustment())));
+                    d.mode = add_photo_color::ColorMode::Rgb;
                 }
                 d
             };
-            let x = photocraft_compose::flatten(&expected).into_px();
-            let y = photocraft_compose::flatten(&back).into_px();
+            let x = add_photo_compose::flatten(&expected).into_px();
+            let y = add_photo_compose::flatten(&back).into_px();
             let diff = max_diff(&x, &y);
             if diff > 1.0 / 255.0 + 1e-5 {
                 return Err(format!("render differs by {diff}"));

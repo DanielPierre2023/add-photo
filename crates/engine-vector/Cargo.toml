@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-engine-vector"
+name = "add-photo-engine-vector"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,23 +9,23 @@ workspace = true
 
 # The vector-area commands of the engine (photocraft#15710): align, layer comps, layer CSS and XMP,
 # notes, path editing, rasterize style, smart-object SVG, traps and the type commands for areas,
-# carets, masks and styles. Built on photocraft-engine-core.
+# carets, masks and styles. Built on add-photo-engine-core.
 [dependencies]
-photocraft-engine-core = { workspace = true }
+add-photo-engine-core = { workspace = true }
 craft-cms = { workspace = true }
 craft-xml = { workspace = true }
-photocraft-algo = { workspace = true }
-photocraft-codecs = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-compose = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-format = { workspace = true }
-photocraft-geom = { workspace = true }
-photocraft-io = { workspace = true }
-photocraft-paint = { workspace = true }
-photocraft-raster = { workspace = true }
-photocraft-text = { workspace = true }
-photocraft-vector = { workspace = true }
+add-photo-algo = { workspace = true }
+add-photo-codecs = { workspace = true }
+add-photo-color = { workspace = true }
+add-photo-compose = { workspace = true }
+add-photo-doc = { workspace = true }
+add-photo-format = { workspace = true }
+add-photo-geom = { workspace = true }
+add-photo-io = { workspace = true }
+add-photo-paint = { workspace = true }
+add-photo-raster = { workspace = true }
+add-photo-text = { workspace = true }
+add-photo-vector = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 rayon = { workspace = true }
@@ -36,9 +36,9 @@ flate2 = { workspace = true }
 
 # Core's allocation failpoints, which the notes import and Type Mask tests arm.
 [dev-dependencies]
-photocraft-engine-core = { workspace = true, features = ["failpoints"] }
-photocraft-io = { workspace = true, features = ["testgen"] }
-photocraft-testkit = { workspace = true }
+add-photo-engine-core = { workspace = true, features = ["failpoints"] }
+add-photo-io = { workspace = true, features = ["testgen"] }
+add-photo-testkit = { workspace = true }
 
 [features]
 # Real-file corpus tests (opt-in; `cargo xtask test-corpus`). Fail when the corpus is missing.

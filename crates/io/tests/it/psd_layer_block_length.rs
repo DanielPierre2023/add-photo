@@ -6,10 +6,10 @@
 
 use crate::common;
 
+use add_photo_color::{ColorMode, SampleType};
+use add_photo_io::*;
 use common::Features;
 use craft_psd::PsdFile;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_io::*;
 
 fn be(b: &[u8], at: usize, long: bool) -> usize {
     if long { u64::from_be_bytes(b[at..at + 8].try_into().unwrap()) as usize } else { u32::from_be_bytes(b[at..at + 4].try_into().unwrap()) as usize }

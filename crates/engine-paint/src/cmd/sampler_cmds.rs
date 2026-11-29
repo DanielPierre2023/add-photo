@@ -7,7 +7,7 @@
 //! point reads one composite pixel (no averaging); its values match the Info panel's pointer
 //! readout (RGB 0–255 and colour-managed CMYK percentages, as in the Color Picker).
 
-use photocraft_doc::Document;
+use add_photo_doc::Document;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -31,12 +31,12 @@ fn has_doc(s: &Session) -> std::result::Result<(), String> {
 }
 
 /// Colour-managed CMYK, in percent, as the Info panel shows it: the same conversion the Color
-/// Picker uses (`photocraft_color::convert::rgb_to_cmyk`: the CMYK profile active on this thread,
+/// Picker uses (`add_photo_color::convert::rgb_to_cmyk`: the CMYK profile active on this thread,
 /// else the built-in coated CMYK), so both panels agree (#8101). 32-bit samples can lie outside
 /// 0..1, so each channel is clamped first (NaN reads as 0), like the RGB readout.
 pub fn device_cmyk(r: f32, g: f32, b: f32) -> [i32; 4] {
     let unit = |v: f32| if v.is_nan() { 0.0 } else { v.clamp(0.0, 1.0) };
-    photocraft_color::convert::rgb_to_cmyk([unit(r), unit(g), unit(b)]).map(|v| (unit(v) * 100.0).round() as i32)
+    add_photo_color::convert::rgb_to_cmyk([unit(r), unit(g), unit(b)]).map(|v| (unit(v) * 100.0).round() as i32)
 }
 
 /// The Info-panel values for a sample point at document pixel `pos`: composite RGB 0–255 and
@@ -47,7 +47,7 @@ pub fn device_cmyk(r: f32, g: f32, b: f32) -> [i32; 4] {
 /// Point Sample reading at every size.
 pub fn readout(doc: &Document, pos: [f64; 2], size: u32) -> ([i32; 3], [i32; 4]) {
     use crate::sample_cmds::{SampleLayers, sample_cmyk_at, sample_color};
-    use photocraft_color::ColorMode;
+    use add_photo_color::ColorMode;
 
     let size = if matches!(doc.mode, ColorMode::Bitmap | ColorMode::Multichannel) { 1 } else { size };
 
@@ -59,10 +59,10 @@ pub fn readout(doc: &Document, pos: [f64; 2], size: u32) -> ([i32; 3], [i32; 4])
         sample_cmyk_at(doc, None, pos[0], pos[1], size, None, SampleLayers::All)
             .map(|inks| inks.map(|v| (v.clamp(0.0, 1.0) * 100.0).round() as i32))
             .unwrap_or_else(|| {
-                photocraft_color::convert::with_cmyk_space(photocraft_compose::cmyk_space(doc).as_ref(), || device_cmyk(rgba[0], rgba[1], rgba[2]))
+                add_photo_color::convert::with_cmyk_space(add_photo_compose::cmyk_space(doc).as_ref(), || device_cmyk(rgba[0], rgba[1], rgba[2]))
             })
     } else {
-        photocraft_color::convert::with_cmyk_space(photocraft_compose::cmyk_space(doc).as_ref(), || device_cmyk(rgba[0], rgba[1], rgba[2]))
+        add_photo_color::convert::with_cmyk_space(add_photo_compose::cmyk_space(doc).as_ref(), || device_cmyk(rgba[0], rgba[1], rgba[2]))
     };
 
     ([q(rgba[0]), q(rgba[1]), q(rgba[2])], cmyk)
@@ -113,7 +113,7 @@ fn change<R>(s: &mut Session, f: impl FnOnce(&mut DocState) -> Result<R>) -> Res
     if clean {
         st.saved_revision = st.revision;
     }
-    st.last_damage = Some(photocraft_geom::Rect::EMPTY);
+    st.last_damage = Some(add_photo_geom::Rect::EMPTY);
     st.record_damage();
     Ok(r)
 }

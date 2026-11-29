@@ -1,58 +1,22 @@
-# PhotoCraft app icon
+# ADD Photo app icon
 
-A **nine-tailed kitsune with a brow diamond**: an engraving portrait, seated, looking back at the
-viewer, in the Crafting Apps' owl-template framing (full-bleed field, head and body filling the
-tile, tails running off the edges).
+The ADD brand mark for ADD Photo, made by ADD Individual Solutions Ltd: the letters "ADD" in white
+over a gold bar, on a rounded navy tile, in the ADD brand colours (navy `#0504AA`, gold `#E8A731`
+fading to `#C48A18`). It replaces PhotoCraft's kitsune icon; the fork carries the ADD mark instead.
 
-## Palette
-
-Exactly three colours:
-
-| Colour | Hex | Used for |
-|---|---|---|
-| Ink | `#0b0b0c` | line work and contours |
-| Paper | `#efe9dc` | the figure |
-| PhotoCraft blue (app colour) | `#2f7bf5` | the full-bleed field |
-
-## Geometry
-
-A 512-unit tile (`viewBox="0 0 512 512"`), rounded square with `rx=112`, no border. The macOS
-renders pad it onto Apple's 824/1024 icon grid; the Windows and Linux renders use the whole tile,
-as the other Crafting Apps do.
-
-## Provenance
-
-The owner's original drawing, made in ArtCraft (2880 px, engraving style, keyed to the palette),
-vectorised. License: see `LICENSE.txt`.
+The letters are outlines of the glyphs "A" and "D" from **Fraunces** ExtraBold (800), converted to
+paths so no font is embedded or needed at runtime. Fraunces is Copyright 2020 The Fraunces Project
+Authors (github.com/undercasetype/Fraunces) and licensed under the SIL Open Font License 1.1, which
+allows its glyphs to be used in artwork such as logos and icons. The icon itself is covered by the
+repository's MIT OR Apache-2.0 license; the ADD name and mark are ADD Individual Solutions Ltd's.
 
 ## Files
 
-- `photocraft.svg`: canonical master (traced at 2048 px).
-- `photocraft-small.svg`: lighter trace (traced at 1024 px); also the hicolor scalable icon.
-- `photocraft-1024.png`: 1024 px render on the macOS grid.
-- `photocraft.icns`: macOS bundle icon (`CFBundleIconFile`).
-- `photocraft.ico`: Windows icon, 16–256 px, embedded in the `.exe` by `apps/photocraft/build.rs`.
-- `hicolor/<size>/apps/ai.storyteller.photocraft.png` (16–512) and `hicolor/scalable/...svg`:
-  Linux icon theme.
+- `add-photo.svg`: the master SVG (also `add-photo-small.svg` and the hicolor scalable icon). The
+  rounded tile is a clip path, so an editor that opens the SVG sees it as a vector mask.
+- `add-photo-1024.png`, `add-photo.ico` (16–256 px), `add-photo.icns`: renders for the platforms.
+- `hicolor/<size>/apps/com.addindividualsolutions.add-photo.png`: Linux theme icons, 16–512 px.
 
-The app also sets the window icon and Wayland app ID at runtime (`apps/photocraft/src/app_icon.rs`,
-`main.rs`). On Windows the taskbar shows the icon of the Start Menu shortcut that launches the
-exe, so the MSI's `<Icon Id>` keeps the `.exe` extension (ICE50); `app_icon.rs` documents the
-details and tests the `.ico` sizes and the WiX icon references.
+- `add-photo-nightly*`: the same mark, for development builds.
 
-## Regenerate
-
-Replace `photocraft.svg` (and `photocraft-small.svg`), then run `packaging/icons.sh`. It needs
-`resvg`, plus `iconutil` on macOS; the `.ico` is packed by `cargo xtask ico`.
-
-## Nightly channel
-
-The nightly derivatives keep the foreground artwork, alpha and Mac padding unchanged. Only the
-background contribution changes from the stable blue to the selected deep background. There is
-no letter badge or crescent; the app and Launcher also identify the channel in text.
-
-`photocraft-nightly.png` and its nine-frame ICO use the existing own256 master. The separate
-`photocraft-nightly-1024.png` and eleven-slot ICNS use the actual padded Mac1024 master, not an
-upscale. Input/output hashes, the palette-fit recipe and container sizes are recorded in
-[`nightly-provenance.json`](nightly-provenance.json). Stable source files are not recoloured.
-The old N-marked private Windows isolation package is separate and is not rebuilt for this art.
+All renders come from the same geometry as the SVG.

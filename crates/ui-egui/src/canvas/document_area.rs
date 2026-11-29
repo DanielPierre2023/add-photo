@@ -19,13 +19,13 @@ use super::document_display::CanvasHost;
 use super::start_screen::start_screen;
 use super::tabs::{self, document_index, main_canvas_document};
 use super::textures::retain_gpu_documents;
-use super::{PhotocraftApp, canvas_view};
+use super::{AddPhotoApp, canvas_view};
 
 /// The canvas panel with the tab strip and the document, or the Home screen; then drops layers dragged onto another
 /// document (`layer_transfer`). The tabs and documents are a memoized view keyed by `region_versions::canvas`, and the
 /// dock's column around the area replays with that version too: the app work every pass needs ([`each_pass`]) runs
 /// outside both, before the window's body.
-pub fn document_area(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn document_area(app: &mut AddPhotoApp, ui: &mut egui::Ui) {
     // Files the OS drops on the main window outside the tab strip: the Home screen has no other target (#16588).
     let dropped = super::window_drop::take(ui, ui.max_rect());
     if crate::jobs_ui::batch_preview(app, ui) {
@@ -60,7 +60,7 @@ pub fn document_area(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// what a tool switch or a layer switch leaves behind (a pending crop, a Properties eyedropper). A replayed view or dock
 /// column runs none of its own code, so none of this lives in them. A Batch preview in place of the documents
 /// ([`crate::jobs_ui::batch_preview`]) holds all of it back.
-pub(crate) fn each_pass(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn each_pass(app: &mut AddPhotoApp, ctx: &egui::Context) {
     if crate::jobs_ui::batch_preview_key(app).is_some() {
         return;
     }
@@ -84,7 +84,7 @@ pub(crate) fn each_pass(app: &mut PhotocraftApp, ctx: &egui::Context) {
 /// docked group `i` of `app.ui.document_windows`, showing that group's shown document, in the rect `SplitViews`
 /// places it in with the dividers at `app.ui.split_at`. `None` with no arrangement or fewer than two docked groups:
 /// the single canvas fills the area.
-pub(super) fn arranged_panes(app: &PhotocraftApp, rect: Rect) -> Option<Vec<(usize, Rect)>> {
+pub(super) fn arranged_panes(app: &AddPhotoApp, rect: Rect) -> Option<Vec<(usize, Rect)>> {
     let windows = &app.ui.document_windows;
     let layout = windows.arrangement?;
     let count = windows.docked.len();
@@ -106,7 +106,7 @@ pub(super) fn arranged_panes(app: &PhotocraftApp, rect: Rect) -> Option<Vec<(usi
 }
 
 /// The arranged canvases' display and drop areas, inside any title and status bars.
-pub(crate) fn arranged_cells(app: &PhotocraftApp, rect: Rect) -> Option<Vec<(usize, Rect)>> {
+pub(crate) fn arranged_cells(app: &AddPhotoApp, rect: Rect) -> Option<Vec<(usize, Rect)>> {
     let mut panes = arranged_panes(app, rect)?;
     if app.ui.document_windows.arrangement == Some(Arrangement::Tile) {
         let heights = tile_bar_heights(app);
@@ -117,7 +117,7 @@ pub(crate) fn arranged_cells(app: &PhotocraftApp, rect: Rect) -> Option<Vec<(usi
     Some(panes)
 }
 
-fn tile_bar_heights(app: &PhotocraftApp) -> (f32, f32) {
+fn tile_bar_heights(app: &AddPhotoApp) -> (f32, f32) {
     StyleCx::with_root(app.ctx(), |cx| {
         let size = &cx.tokens.size.bar;
         let title = if app.session.prefs().workspace.large_tabs { size.title } else { size.tab };
@@ -149,7 +149,7 @@ impl TilePane {
 /// document of every floating window): they split the display texture budget, and the textures of the others are
 /// freed first. Only a change of that set (or a document's size) re-splits it, so switching between shown documents
 /// or windows moves no texture.
-pub(crate) fn publish_shown(app: &PhotocraftApp) {
+pub(crate) fn publish_shown(app: &AddPhotoApp) {
     let Some(gpu) = &app.gpu else { return };
     let docs = app.session.documents();
     let mut shown: Vec<usize> = match arranged_panes(app, app.last_canvas_rect) {
@@ -168,7 +168,7 @@ pub(crate) fn publish_shown(app: &PhotocraftApp) {
 /// as the reference application's layouts do (#16885), so it shows centred in its new pane. Tile is a pane per open
 /// document, floating windows docked first (the framework's `arrange` consolidates before it splits). The other window
 /// commands and the Match commands leave the panes and views alone.
-pub(crate) fn apply_arranged(app: &mut PhotocraftApp, arranged: Arranged) {
+pub(crate) fn apply_arranged(app: &mut AddPhotoApp, arranged: Arranged) {
     if arranged == Arranged::Windows && app.ui.document_windows.arrangement.is_some() {
         app.ui.split_at = SplitAt::default();
     }
@@ -178,7 +178,7 @@ pub(crate) fn apply_arranged(app: &mut PhotocraftApp, arranged: Arranged) {
 /// shows: a tab's height.
 const DOCK_BAND: f32 = 32.0;
 
-fn documents(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn documents(app: &mut AddPhotoApp, ui: &mut egui::Ui) {
     // The web build's drop path reads where the canvas is (`file_open::target_at`); set again when one shows.
     app.drop_canvas_rect = None;
     // A run that shows no canvas of the active document shows no crop task bar (`crop_task_bar::show` reports one).
@@ -204,7 +204,7 @@ fn documents(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// The document pane: an opening file's progress, the arranged panes, or the single canvas. With no docked document
 /// it shows nothing over the surround: a floating document belongs to its own window, and drawing it here too would
 /// show the same page twice.
-fn document(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: Rect) {
+fn document(app: &mut AddPhotoApp, ui: &mut egui::Ui, rect: Rect) {
     // A tab click switches documents before any canvas is drawn this pass.
     publish_shown(app);
     let n = app.session.documents().len();
@@ -234,7 +234,7 @@ fn document(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: Rect) {
 /// Window › Arrange's n-up or Tile arrangement: a canvas per pane in `SplitViews`. The active document is the active pane;
 /// a press on another pane activates its document, and a divider drag moves the panes. Returns false when no
 /// arrangement shows.
-fn arranged(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: Rect, active: usize) -> bool {
+fn arranged(app: &mut AddPhotoApp, ui: &mut egui::Ui, rect: Rect, active: usize) -> bool {
     let Some(layout) = app.ui.document_windows.arrangement else { return false };
     // The active document shows in its group's pane, whichever tab chose it.
     let active_id = app.session.documents()[active].doc.id;

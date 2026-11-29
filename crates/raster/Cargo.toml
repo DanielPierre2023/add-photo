@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-raster"
+name = "add-photo-raster"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,8 +8,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
+add-photo-geom = { workspace = true }
+add-photo-color = { workspace = true }
 serde = { workspace = true }
 # Plain data (the engine holds documents in a `Tracked`): the marker and its derive, without the UI.
 craft-tracked = { workspace = true }

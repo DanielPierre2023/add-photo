@@ -148,7 +148,7 @@ fn an_indexed_source_pattern_paints_in_other_documents_as_before() {
 
 /// The one measured row of #12887 this change knowingly does not keep: the reference refuses an
 /// Indexed pattern from ANOTHER image, whose colours are not in the document's colour table, and
-/// paints only the one that carries that table. PhotoCraft records the source mode, not the table,
+/// paints only the one that carries that table. ADD Photo records the source mode, not the table,
 /// so this paints - the deviation tracked as #16642, pinned here exactly as it behaves, with the
 /// landed colours shown to be outside the document's own table.
 #[test]
@@ -205,9 +205,9 @@ fn a_pattern_imported_from_a_pat_file_stays_refused_in_an_indexed_document() {
     let mut s = crate::session();
     let pat = indexed_doc_and_pattern(&mut s);
     let stored = s.patterns.items.iter().find(|q| q.id == pat).cloned().unwrap();
-    let bytes = photocraft_io::pattern_map::write_pat(std::slice::from_ref(&stored)).unwrap();
+    let bytes = add_photo_io::pattern_map::write_pat(std::slice::from_ref(&stored)).unwrap();
     let mut t = crate::session();
-    t.execute("pattern.import", json!({"data": photocraft_paint::tile::b64_encode(&bytes)})).unwrap();
+    t.execute("pattern.import", json!({"data": add_photo_paint::tile::b64_encode(&bytes)})).unwrap();
     assert_eq!(t.patterns.items.iter().find(|q| q.id == pat).unwrap().source_mode, None, "the file records no source");
     new_doc(&mut t, "rgb", 8);
     to_indexed(&mut t);

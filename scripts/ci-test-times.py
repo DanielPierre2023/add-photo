@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refresh .config/ci-test-times.tsv from the gate's test shards of one CI run.
 
-    python3 scripts/ci-test-times.py <run-id> [--repo storytold/photocraft] [--force]
+    python3 scripts/ci-test-times.py <run-id> [--repo DanielPierre2023/add-photo] [--force]
 
 The gate's build job balances its per-shard archives by these times (xtask/src/shards.rs). Take a
 green main run, which runs every test; refresh after large test changes. The script refuses other
@@ -104,7 +104,7 @@ def gh(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('run')
-    parser.add_argument('--repo', default='storytold/photocraft')
+    parser.add_argument('--repo', default='DanielPierre2023/add-photo')
     parser.add_argument('--force', action='store_true', help='take a run that is not a main push or nightly run')
     args = parser.parse_args()
     run = json.loads(gh('run', 'view', args.run, '-R', args.repo, '--json', 'databaseId,event,headBranch,jobs'))

@@ -1,14 +1,14 @@
 //! #10888: the Crop options bar's Fill help. The help is a hosted alert; Escape closes it and must
 //! not reach the pending crop underneath.
 
+use add_photo_ui_egui::AddPhotoApp;
+use add_photo_ui_egui::control::{ControlRequest, Reply, handle};
+use add_photo_ui_egui::crop_ui;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_ui_egui::PhotocraftApp;
-use photocraft_ui_egui::control::{ControlRequest, Reply, handle};
-use photocraft_ui_egui::crop_ui;
 use serde_json::json;
 
-type App = Harness<'static, Box<PhotocraftApp>>;
+type App = Harness<'static, Box<AddPhotoApp>>;
 
 /// The label of the Fill help button in the bar.
 const HELP_BUTTON: &str = "Displays pop-up help for the fill methods";
@@ -16,8 +16,8 @@ const HELP_BUTTON: &str = "Displays pop-up help for the fill methods";
 /// The app with the Crop tool in Classic Mode (a drag draws a frame) and English labels.
 fn app() -> App {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 320.0)).with_max_steps(64).with_accessibility_check(false).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        AddPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = AddPhotoApp::with_context(cc.egui_ctx.clone(), add_photo_engine::Session::new(), Default::default());
         app.session.prefs.edit(|p| p.interface.language = "en".into());
         app.run("file.new", json!({"name": "crop bar", "width": 800, "height": 600})).expect("new document");
         app.ui.tool_options.crop.shield.classic_mode = true;

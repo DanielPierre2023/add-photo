@@ -52,7 +52,7 @@ fn strips(colors: &[[u8; 3]]) -> Session {
         for _ in b.y0..b.y1 {
             for x in b.x0..b.x1 {
                 let c = colors[(x / STRIP) as usize];
-                data.extend(photocraft_raster::from_rgba(&fmt, [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0, 1.0]));
+                data.extend(add_photo_raster::from_rgba(&fmt, [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0, 1.0]));
             }
         }
         surf.write_region(b, &data);
@@ -136,7 +136,7 @@ fn by_default_a_fraction_is_dithered_over_its_two_levels() {
 #[test]
 fn the_adjustment_layer_keeps_trilinear_and_no_dither() {
     let mut s = strips(&[[128, 128, 128]]);
-    let id = photocraft_doc::LayerId(s.execute(LAYER, json!({"data": rg2(), "fileName": "rg2.cube"})).unwrap()["layer"].as_u64().unwrap());
+    let id = add_photo_doc::LayerId(s.execute(LAYER, json!({"data": rg2(), "fileName": "rg2.cube"})).unwrap()["layer"].as_u64().unwrap());
     let d = s.active().unwrap();
     match &d.doc.layer(id).unwrap().content {
         LayerContent::Adjustment(Adjustment::ColorLookup { tetrahedral, dither, .. }) => {

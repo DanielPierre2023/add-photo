@@ -7,6 +7,8 @@
 //! The rows edit the caller's copy of the brush; the Tolerance control is a tool option
 //! (`ToolOptions::bg_tolerance_control`).
 
+use add_photo_engine::BrushSettings;
+use add_photo_engine::paint::Control;
 use craft::behavior::IconId;
 use craft::theme::variant::Tone;
 use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
@@ -15,8 +17,6 @@ use craft::ui::form::SliderField;
 use craft::ui::layout_components::Row;
 use craft::ui::pickers::Select;
 use craft::ui::primitives::IconSpec;
-use photocraft_engine::BrushSettings;
-use photocraft_engine::paint::Control;
 
 /// The pen selects' entries, as stored.
 pub const OFF: &str = "off";

@@ -1,5 +1,5 @@
 use super::{
-    PhotocraftApp, canvas, discard_ui, gpu_canvas, gpu_status, i18n, jobs_ui, last_brush, monitor_status, native_menu, notices, paint_mouse, panels, prefs_ui,
+    AddPhotoApp, canvas, discard_ui, gpu_canvas, gpu_status, i18n, jobs_ui, last_brush, monitor_status, native_menu, notices, paint_mouse, panels, prefs_ui,
     screen_picker, shortcuts, smart_svg_ui, tool_memory, transform_tool, type_tool, updates_ui, view_cmds,
 };
 use craft::ui::contract::Bind;
@@ -7,7 +7,7 @@ use craft::ui::runtime::env::WindowKey;
 use craft::ui::runtime::windows::WindowHost;
 use craft::ui::shell::AppShell;
 
-impl PhotocraftApp {
+impl AddPhotoApp {
     /// Close this frame's stage record (`frame_stages`): keep it if it was slow, and hand it to
     /// the stroke trace. `ui_ms` is this pass's UI build. A pass egui will run again
     /// (`request_discard`, such as a sizing pass) leaves the record open, so a frame is one
@@ -40,7 +40,7 @@ impl PhotocraftApp {
     }
 }
 
-impl PhotocraftApp {
+impl AddPhotoApp {
     /// Whether the Home screen is what the canvas area shows this frame. Files opening in the
     /// background (#210) have tabs before they have documents, so they win over Home. The frame
     /// draws no tool strip, options bar, status bar or docks under Home, and the canvas area
@@ -95,7 +95,7 @@ impl PhotocraftApp {
         monitor_status::poll_frame(self, ctx, frame);
         // Control requests and persisted preferences can change the language in this frame.
         i18n::sync_context(ctx, &self.session.prefs().interface.language);
-        // The runtime's close path, which asks PhotoCraft when the window was asked to close.
+        // The runtime's close path, which asks ADD Photo when the window was asked to close.
         craft::ui::shell::embed::logic(ctx, || discard_ui::close_decision(self));
         // A component refused its input (a zoom field turning a Tab or Alt away, a dialog field):
         // the alert plays once per frame, whatever the number of refusals.

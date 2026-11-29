@@ -1,9 +1,9 @@
 use super::*;
 use crate::prefs::SavedPrefsExt;
 use crate::presets::PresetsExt;
+use add_photo_paint::tile::{b64_decode, b64_encode};
 use craft_psd::aco::{AcoColor, AcoSwatch};
 use craft_psd::ase::{AseColor, AseEntry, AseFile, AseKind, AseSwatch};
-use photocraft_paint::tile::{b64_decode, b64_encode};
 
 use crate::presets::swatches::color_model;
 

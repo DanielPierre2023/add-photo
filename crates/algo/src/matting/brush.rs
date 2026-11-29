@@ -12,9 +12,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use photocraft_color::PixelFormat;
-use photocraft_geom::{Rect, TILE_SIZE, TileCoord};
-use photocraft_raster::Surface;
+use add_photo_color::PixelFormat;
+use add_photo_geom::{Rect, TILE_SIZE, TileCoord};
+use add_photo_raster::Surface;
 
 use super::box_mean;
 use crate::segment::RgbImage;

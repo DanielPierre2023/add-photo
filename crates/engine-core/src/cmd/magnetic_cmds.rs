@@ -1,5 +1,5 @@
 //! Magnetic Lasso: a selection border that snaps to edges between fastening points, traced by
-//! `photocraft_algo::magnetic`.
+//! `add_photo_algo::magnetic`.
 //!
 //! The tool is interactive (ui-egui `magnetic_lasso_ui`): it traces live through an
 //! [`EdgeSource`] and commits the outline it showed with `select.magneticLasso` and
@@ -8,10 +8,10 @@
 
 use std::sync::Arc;
 
-use photocraft_algo::magnetic::{self, Settings, Tracer};
-use photocraft_algo::selection as sel;
-use photocraft_doc::{ColorMode, DocId, Document, LayerId};
-use photocraft_geom::Rect;
+use add_photo_algo::magnetic::{self, Settings, Tracer};
+use add_photo_algo::selection as sel;
+use add_photo_doc::{ColorMode, DocId, Document, LayerId};
+use add_photo_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -89,7 +89,7 @@ fn read(doc: &Document, layer: Option<LayerId>, r: Rect) -> Vec<[u8; 4]> {
         Some(surface) => sel::rgba8_image(surface, r),
         None => {
             let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
-            photocraft_compose::render(doc, r).px.iter().map(|p| p.map(q)).collect()
+            add_photo_compose::render(doc, r).px.iter().map(|p| p.map(q)).collect()
         }
     }
 }

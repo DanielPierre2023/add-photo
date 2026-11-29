@@ -9,16 +9,16 @@
 //! Blend Text Colors Using Gamma is a checkbox beside a 1.00 to 3.00 field ([`text_gamma_rows`],
 //! #14243).
 
+use add_photo_engine::color_cmds::{COLOR_SETTINGS_PRESETS, CUSTOM_SETTINGS, ColorExt, ColorSettings, MIN_TEXT_GAMMA, is_settings_preset, preset_setup};
 use craft::ui::contract::{Bind, Entry, Outcome as _, Show as _};
 use craft::ui::dialog::{Alert, dialog_id};
 use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamKind};
 use craft::ui::pickers::Select;
 use craft::ui::runtime::env::{Env, Label};
 use craft::ui::text::{NumberField, RangeAlert};
-use photocraft_engine::color_cmds::{COLOR_SETTINGS_PRESETS, CUSTOM_SETTINGS, ColorExt, ColorSettings, MIN_TEXT_GAMMA, is_settings_preset, preset_setup};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 
 pub(super) const COMMAND: &str = "edit.colorSettings";
 const KEY: &str = "preset";
@@ -72,8 +72,8 @@ pub(super) fn row(label: Label) -> Param {
 pub(super) fn text_gamma_rows(list: &mut Vec<Param>) {
     list.retain(|p| p.key != GAMMA_ON);
     let Some(at) = list.iter().position(|p| p.key == GAMMA) else { return };
-    let (min, max) = (f64::from(MIN_TEXT_GAMMA), f64::from(photocraft_compose::psblend::MAX_TEXT_GAMMA));
-    let default = f64::from(photocraft_compose::psblend::TEXT_GAMMA);
+    let (min, max) = (f64::from(MIN_TEXT_GAMMA), f64::from(add_photo_compose::psblend::MAX_TEXT_GAMMA));
+    let default = f64::from(add_photo_compose::psblend::TEXT_GAMMA);
     let label = Label::from(tl!("Blend Text Colors Using Gamma").to_string());
     let on = Param::new(GAMMA_ON, label.clone(), ParamKind::bool(true)).beside_next();
     let field = Param::custom(GAMMA, Label::Empty, move |ui, fields, _| {
@@ -98,7 +98,7 @@ fn gamma_alert_id() -> egui::Id {
 }
 
 /// Opens the gamma field's range alert, titled as the dialog.
-fn show_gamma_alert(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn show_gamma_alert(app: &mut AddPhotoApp, ctx: &egui::Context) {
     let Some((alert, env)) = ctx.data_mut(|d| d.remove_temp::<Option<(RangeAlert, Env)>>(gamma_alert_id())).flatten() else { return };
     let _ = crate::dialogs::alerts::show(app, Alert::range(tl!("Color Settings"), &alert, &env));
 }
@@ -106,7 +106,7 @@ fn show_gamma_alert(app: &mut PhotocraftApp, ctx: &egui::Context) {
 /// After a pass or a set: shows Custom for a name the menu doesn't have, loads a newly picked setup
 /// (from the menu or `ui.dialog.set`), or shows Custom once a control differs from the values the
 /// shown setup gave.
-pub(crate) fn reconcile(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn reconcile(app: &mut AddPhotoApp, ctx: &egui::Context) {
     show_gamma_alert(app, ctx);
     let Some(dialog) = app.framework.dialogs.get_by_id::<HostedParamDialog>(dialog_id(COMMAND)) else { return };
     let f = fields_map(dialog.fields());
@@ -172,7 +172,7 @@ pub(crate) fn reconcile(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// Loads the named setup into the controls (but the [`KEPT`] ones) and makes it the one they show.
 /// "Monitor Color" takes the monitor profile the dialog shows as its working RGB.
-fn load(app: &mut PhotocraftApp, ctx: &egui::Context, f: &Map<String, Value>, name: &str) {
+fn load(app: &mut AddPhotoApp, ctx: &egui::Context, f: &Map<String, Value>, name: &str) {
     let monitor = f.get("monitorProfile").and_then(Value::as_str).unwrap_or("auto");
     let monitor_rgb = app.session.color().monitor_rgb_for(monitor);
     let id = dialog_id(COMMAND);
@@ -192,20 +192,20 @@ fn load(app: &mut PhotocraftApp, ctx: &egui::Context, f: &Map<String, Value>, na
 
 /// A tracked control no longer shows the stored Color Settings' value (for Reset, which the
 /// settings don't hold, its opening value: off).
-fn differs_from_stored(app: &PhotocraftApp, f: &Map<String, Value>) -> bool {
+fn differs_from_stored(app: &AddPhotoApp, f: &Map<String, Value>) -> bool {
     let Ok(Value::Object(stored)) = serde_json::to_value(&app.session.color().settings) else { return false };
     let opening = |k: &str| stored.get(k).cloned().or_else(|| (k == "reset").then_some(Value::Bool(false)));
     tracked(f).iter().any(|(k, v)| opening(k).is_some_and(|s| !same(&s, v)))
 }
 
 /// The working RGB Monitor Color gave (in `base`) is no longer the one the shown monitor profile gives.
-fn monitor_rgb_moved(app: &PhotocraftApp, f: &Map<String, Value>, base: &Map<String, Value>) -> bool {
+fn monitor_rgb_moved(app: &AddPhotoApp, f: &Map<String, Value>, base: &Map<String, Value>) -> bool {
     let monitor = f.get("monitorProfile").and_then(Value::as_str).unwrap_or("auto");
     base.get("workingRgb").and_then(Value::as_str) != Some(app.session.color().monitor_rgb_for(monitor).as_str())
 }
 
 /// Writes `value` under `key` of the open dialog: the menu's entry as text, the bookkeeping as JSON.
-fn set_hidden(app: &mut PhotocraftApp, key: &str, value: Value) {
+fn set_hidden(app: &mut AddPhotoApp, key: &str, value: Value) {
     let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedParamDialog>(dialog_id(COMMAND)) else { return };
     match value {
         Value::String(text) => dialog.set_field(key, FieldValue::Text(text)),

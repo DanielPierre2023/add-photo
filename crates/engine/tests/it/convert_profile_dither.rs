@@ -1,11 +1,11 @@
 //! Opt-in Profile dithering preserves representation, alpha, wide paths and atomic refusal.
 
+use add_photo_color::{ColorMode, PixelFormat, SampleType};
+use add_photo_doc::{Document, Layer, LayerContent};
+use add_photo_engine::Session;
+use add_photo_geom::{Rect, Size, TileCoord};
+use add_photo_raster::Surface;
 use craft_cms::{Builtin, Intent, Transform};
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent};
-use photocraft_engine::Session;
-use photocraft_geom::{Rect, Size, TileCoord};
-use photocraft_raster::Surface;
 use serde_json::{Value, json};
 
 const GRAY: [f32; 4] = [128.0 / 255.0, 128.0 / 255.0, 128.0 / 255.0, 83.0 / 255.0];

@@ -5,8 +5,8 @@
 
 use super::*;
 use crate::Session;
-use photocraft_doc::GradientStyle;
-use photocraft_doc::effects::GradientInterpolation;
+use add_photo_doc::GradientStyle;
+use add_photo_doc::effects::GradientInterpolation;
 use serde_json::json;
 
 const GREY_215: f32 = 215.0 / 255.0;
@@ -17,12 +17,12 @@ fn test_document() -> Session {
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 400, "height": 300, "resolution": 72, "background": "#ffffff"})).unwrap();
     s.execute("layer.new.layer", json!({})).unwrap();
-    // Edit > Fill lives in photocraft-engine-paint, so the rectangle is written directly.
+    // Edit > Fill lives in add-photo-engine-paint, so the rectangle is written directly.
     let id = s.active().unwrap().active_layer.unwrap();
     s.edit("orange", |doc, _| {
         let surf = doc.layer_mut(id).unwrap().surface_mut().unwrap();
-        let r = photocraft_geom::Rect::from_xywh(100, 75, 200, 150);
-        let px = photocraft_raster::from_rgba(&surf.format(), [1.0, 128.0 / 255.0, 0.0, 1.0]);
+        let r = add_photo_geom::Rect::from_xywh(100, 75, 200, 150);
+        let px = add_photo_raster::from_rgba(&surf.format(), [1.0, 128.0 / 255.0, 0.0, 1.0]);
         surf.write_region(r, &px.repeat(200 * 150));
         Ok(())
     })
@@ -99,7 +99,7 @@ fn the_factory_gradient_overlay_paints_the_measured_column() {
     let mut s = test_document();
     s.execute("layer.layerStyle.gradientOverlay", json!({})).unwrap();
     let d = s.active().unwrap();
-    let px = photocraft_compose::render(&d.doc, d.doc.bounds()).into_px();
+    let px = add_photo_compose::render(&d.doc, d.doc.bounds()).into_px();
     let level = |x: usize, y: usize, c: usize| (px[y * 400 + x][c] * 255.0).round() as i32;
     let want = [(75, 255), (76, 255), (94, 251), (112, 246), (131, 240), (149, 235), (150, 235), (168, 230), (187, 224), (205, 219), (223, 215), (224, 215)];
     let got: Vec<i32> = want.iter().map(|&(y, _)| level(200, y, 0)).collect();

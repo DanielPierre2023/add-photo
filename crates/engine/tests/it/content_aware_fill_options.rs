@@ -1,9 +1,9 @@
 //! Content-Aware Fill exposes native scale and mirror adaptation without changing defaults.
 
-use photocraft_algo::content_aware::{FillOptions, color_level, fill};
-use photocraft_doc::{LayerId, Rect};
-use photocraft_engine::Session;
-use photocraft_raster::Surface;
+use add_photo_algo::content_aware::{FillOptions, color_level, fill};
+use add_photo_doc::{LayerId, Rect};
+use add_photo_engine::Session;
+use add_photo_raster::Surface;
 use serde_json::{Value, json};
 
 const WIDTH: usize = 64;

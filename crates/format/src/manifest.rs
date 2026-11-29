@@ -1,5 +1,5 @@
 //! `manifest.json` schema. This is a *separate* serde model from
-//! `photocraft-doc` on purpose: the on-disk schema is versioned and migrated
+//! `add-photo-doc` on purpose: the on-disk schema is versioned and migrated
 //! independently of in-memory refactors.
 //!
 //! Binary payloads never live in JSON. Surfaces reference tiles
@@ -7,11 +7,11 @@
 //! (`blobs/<blake3>.zst`), both by the BLAKE3 hash of their uncompressed
 //! bytes (little-endian samples for tiles).
 
-use photocraft_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{
+use add_photo_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
+use add_photo_doc::{
     Adjustment, ClippingPath, Effect, Fill, GlobalLight, Guides, LabelColor, LiveShape, Locks, Path, ShapeStroke, SmartFilter, VectorMask, text,
 };
-use photocraft_geom::{Affine, Size};
+use add_photo_geom::{Affine, Size};
 use serde::{Deserialize, Serialize};
 
 pub use craft_pcraft_format::{FORMAT_VERSION, Hash, TileRef};
@@ -59,13 +59,13 @@ pub struct DocM {
     pub patterns: Vec<PatternM>,
     /// Indexed Color palette.
     #[serde(default)]
-    pub color_table: Option<photocraft_doc::ColorTable>,
+    pub color_table: Option<add_photo_doc::ColorTable>,
     /// Indexed Color pixel indices, where known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_indices: Option<ColorIndicesM>,
     /// Duotone inks.
     #[serde(default)]
-    pub duotone: Option<photocraft_doc::Duotone>,
+    pub duotone: Option<add_photo_doc::Duotone>,
     /// Window › Layer Comps.
     #[serde(default)]
     pub layer_comps: Vec<LayerCompM>,
@@ -75,25 +75,25 @@ pub struct DocM {
     pub last_document_state: Option<LayerCompM>,
     /// Image › Variables and Data Sets.
     #[serde(default)]
-    pub variables: photocraft_doc::Variables,
+    pub variables: add_photo_doc::Variables,
     /// Window › Timeline.
     #[serde(default)]
-    pub timeline: Option<photocraft_doc::Timeline>,
+    pub timeline: Option<add_photo_doc::Timeline>,
     /// The JPEG quality / WebP encoding File › Save reuses.
-    #[serde(default, skip_serializing_if = "photocraft_doc::FileEncoding::is_empty")]
-    pub file_encoding: photocraft_doc::FileEncoding,
+    #[serde(default, skip_serializing_if = "add_photo_doc::FileEncoding::is_empty")]
+    pub file_encoding: add_photo_doc::FileEncoding,
     /// Image › Analysis: measurement scale, count groups, ruler.
     #[serde(default)]
-    pub measurement: photocraft_doc::Measurement,
+    pub measurement: add_photo_doc::Measurement,
     /// Note tool annotations.
     #[serde(default)]
-    pub notes: Vec<photocraft_doc::Note>,
+    pub notes: Vec<add_photo_doc::Note>,
     /// Character and paragraph styles.
     #[serde(default)]
-    pub text_styles: photocraft_doc::TextStyles,
+    pub text_styles: add_photo_doc::TextStyles,
     /// Web slices (user and layer-based; layer ids are remapped on load).
-    #[serde(default, skip_serializing_if = "photocraft_doc::Slices::is_empty")]
-    pub slices: photocraft_doc::Slices,
+    #[serde(default, skip_serializing_if = "add_photo_doc::Slices::is_empty")]
+    pub slices: add_photo_doc::Slices,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -136,7 +136,7 @@ pub struct PatternM {
     pub width: u32,
     pub height: u32,
     /// The colour mode Edit › Define Pattern took this pattern from
-    /// (`photocraft_doc::Pattern::source_mode`); absent in older files, which recorded no source.
+    /// (`add_photo_doc::Pattern::source_mode`); absent in older files, which recorded no source.
     #[serde(default)]
     pub source_mode: Option<ColorMode>,
     pub surface: SurfaceM,
@@ -150,7 +150,7 @@ pub struct NamedPathM {
     pub psd_raw: Option<Hash>,
 }
 
-/// [`photocraft_doc::ColorIndices`]: the layer (by id) and its pixels' indices. Saved only while
+/// [`add_photo_doc::ColorIndices`]: the layer (by id) and its pixels' indices. Saved only while
 /// they hold for the layer as saved, so the layer's own pixels are the recorded ones on open.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ColorIndicesM {
@@ -174,7 +174,7 @@ pub struct VideoDataM {
     /// frame snapshots were stored.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub original_frames: Option<Vec<SurfaceM>>,
-    pub source: photocraft_doc::VideoSource,
+    pub source: add_photo_doc::VideoSource,
     pub fps: f32,
     #[serde(default)]
     pub show_altered: bool,
@@ -221,7 +221,7 @@ pub struct LayerM {
     pub label: LabelColor,
     pub content: ContentM,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub frame: Option<photocraft_doc::Frame>,
+    pub frame: Option<add_photo_doc::Frame>,
     /// (4-char key as hex, blob)
     pub psd_blocks: Vec<(String, Hash)>,
     pub psd_id: Option<u32>,
@@ -233,12 +233,12 @@ pub struct LayerM {
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub excluded_channels: u32,
     /// Blend If ranges (empty = everything blends).
-    #[serde(default, skip_serializing_if = "photocraft_doc::BlendIf::is_default")]
-    pub blend_if: photocraft_doc::BlendIf,
+    #[serde(default, skip_serializing_if = "add_photo_doc::BlendIf::is_default")]
+    pub blend_if: add_photo_doc::BlendIf,
     /// Advanced Blending switches (knockout, as-group, transparency shapes, masks hide effects);
     /// omitted at Photoshop's defaults, and missing in older files = the defaults.
-    #[serde(default, skip_serializing_if = "photocraft_doc::AdvancedBlending::is_default")]
-    pub advanced: photocraft_doc::AdvancedBlending,
+    #[serde(default, skip_serializing_if = "add_photo_doc::AdvancedBlending::is_default")]
+    pub advanced: add_photo_doc::AdvancedBlending,
     #[serde(default)]
     pub video: Option<VideoDataM>,
     /// The layer's own XMP packet (missing in older files = none).
@@ -257,7 +257,7 @@ pub enum ContentM {
         expanded: bool,
         /// Artboard (Layer › New › Artboard).
         #[serde(default)]
-        artboard: Option<photocraft_doc::Artboard>,
+        artboard: Option<add_photo_doc::Artboard>,
         /// A Photoshop Frame's stroke, drawn along the group's vector mask.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         frame_stroke: Option<ShapeStroke>,
@@ -304,7 +304,7 @@ pub enum ContentM {
         #[serde(default)]
         live: Option<LiveShape>,
         /// Arrow parameters stored separately for backward compatibility.
-        /// Older PhotoCraft versions ignore this optional field.
+        /// Older ADD Photo versions ignore this optional field.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         arrow_live: Option<LiveShape>,
         /// A live triangle, stored apart from `live` because builds from before the kind cannot
@@ -334,9 +334,9 @@ pub enum ContentM {
         #[serde(default)]
         filter_mask: Option<MaskM>,
         #[serde(default)]
-        warp: Option<photocraft_geom::warp::Warp>,
+        warp: Option<add_photo_geom::warp::Warp>,
         #[serde(default)]
-        stack_mode: Option<photocraft_doc::StackMode>,
+        stack_mode: Option<add_photo_doc::StackMode>,
         /// Distort / Perspective placement (row-major 3×3); absent for affine placements.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         perspective: Option<[f64; 9]>,
@@ -376,7 +376,7 @@ pub struct ChannelM {
     #[serde(default = "default_channel_opacity")]
     pub opacity: f32,
     #[serde(default)]
-    pub indicates: photocraft_doc::ColorIndicates,
+    pub indicates: add_photo_doc::ColorIndicates,
 }
 
 fn is_zero_u32(v: &u32) -> bool {
@@ -384,7 +384,7 @@ fn is_zero_u32(v: &u32) -> bool {
 }
 
 fn default_channel_color() -> Color {
-    photocraft_doc::AlphaChannel::DEFAULT_COLOR
+    add_photo_doc::AlphaChannel::DEFAULT_COLOR
 }
 
 fn default_channel_opacity() -> f32 {
@@ -426,9 +426,9 @@ mod channel_tests {
             "spot": null
         });
         let c: ChannelM = serde_json::from_value(old).unwrap();
-        assert_eq!(c.color, photocraft_doc::AlphaChannel::DEFAULT_COLOR);
+        assert_eq!(c.color, add_photo_doc::AlphaChannel::DEFAULT_COLOR);
         assert_eq!(c.opacity, 0.5);
-        assert_eq!(c.indicates, photocraft_doc::ColorIndicates::MaskedAreas);
+        assert_eq!(c.indicates, add_photo_doc::ColorIndicates::MaskedAreas);
     }
 }
 

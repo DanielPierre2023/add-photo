@@ -63,7 +63,7 @@ fn a_stack_shows_the_bottom_layer_everywhere() {
     let mr = doc.layer(r).unwrap().mask.as_ref().expect("FocusR gets a mask");
     assert!(mr.value(3 * W / 4, H / 2) > 0.5 && mr.value(W / 4, H / 2) < 0.5, "FocusR shows only its sharp half");
     // The sharp half of each layer shows, away from the seam.
-    let img = photocraft_compose::render(doc, doc.bounds());
+    let img = add_photo_compose::render(doc, doc.bounds());
     let off = pixels().filter(|&(x, _)| !(W / 2 - 20..W / 2 + 20).contains(&x)).find(|&(x, y)| {
         let px = img.px[(y * W + x) as usize];
         (px[0] - detail(x, y)).abs() > 0.02 || px[3] < 0.98
@@ -88,7 +88,7 @@ fn a_semi_transparent_winning_pixel_keeps_the_bottom_masked() {
     let doc = &s.active().unwrap().doc;
     assert!(doc.layer(r).unwrap().mask.as_ref().unwrap().value(x, y) > 0.5, "the soft pixel wins the mask");
     assert!(doc.layer(l).unwrap().mask.as_ref().unwrap().value(x, y) < 0.5, "FocusL stays hidden under it");
-    let img = photocraft_compose::render(doc, doc.bounds());
+    let img = add_photo_compose::render(doc, doc.bounds());
     let a = img.px[(y * W + x) as usize][3];
     assert!(a < 0.9, "the composite keeps the pixel partly transparent, alpha {a}");
 }
@@ -108,7 +108,7 @@ fn a_nearly_opaque_float_pixel_keeps_the_bottom_masked() {
     s.execute("edit.autoBlendLayers", json!({"method": "stack", "seamlessTones": false})).unwrap();
     let doc = &s.active().unwrap().doc;
     assert!(doc.layer(l).unwrap().mask.as_ref().unwrap().value(x, y) < 0.5, "FocusL stays hidden under it");
-    let img = photocraft_compose::render(doc, doc.bounds());
+    let img = add_photo_compose::render(doc, doc.bounds());
     let a = img.px[(y * W + x) as usize][3];
     assert!(a < 0.9995, "the composite keeps the pixel's own alpha, {a}");
 }
@@ -167,8 +167,8 @@ fn other_runs_keep_the_bottom_layer_masked() {
             // leave its winning half empty; revealing the bottom would fill it.
             let top = ids[1];
             s.edit("blend if", |doc, _| {
-                let hide = photocraft_doc::BlendRange { black: [0, 0], white: [0, 0] };
-                doc.layer_mut(top).unwrap().blend_if.set(0, [hide, photocraft_doc::BlendRange::FULL]);
+                let hide = add_photo_doc::BlendRange { black: [0, 0], white: [0, 0] };
+                doc.layer_mut(top).unwrap().blend_if.set(0, [hide, add_photo_doc::BlendRange::FULL]);
                 Ok(())
             })
             .unwrap();
@@ -223,7 +223,7 @@ fn an_opaque_default_pixel_keeps_the_bottom_masked() {
     let doc = &s.active().unwrap().doc;
     let outside = (10, 10);
     assert!(doc.layer(l).unwrap().mask.as_ref().unwrap().value(outside.0, outside.1) < 0.5, "FocusL stays hidden past the patch");
-    let img = photocraft_compose::render(doc, doc.bounds());
+    let img = add_photo_compose::render(doc, doc.bounds());
     let a = img.px[(outside.1 * W + outside.0) as usize][3];
     assert!(a < 0.02, "the canvas past the patch stays empty, alpha {a}");
 }
@@ -247,7 +247,7 @@ fn a_shapeless_knockout_keeps_the_bottom_masked() {
     keep_to_patch(&mut s, r, [0.0; 4]);
     s.edit("knockout", |doc, _| {
         let advanced = &mut doc.layer_mut(l).unwrap().advanced;
-        advanced.knockout = photocraft_doc::Knockout::Deep;
+        advanced.knockout = add_photo_doc::Knockout::Deep;
         advanced.transparency_shapes = false;
         Ok(())
     })
@@ -257,7 +257,7 @@ fn a_shapeless_knockout_keeps_the_bottom_masked() {
     let doc = &s.active().unwrap().doc;
     let outside = (10, 10);
     assert!(doc.layer(l).unwrap().mask.as_ref().unwrap().value(outside.0, outside.1) < 0.5, "FocusL stays hidden past the patch");
-    let img = photocraft_compose::render(doc, doc.bounds());
+    let img = add_photo_compose::render(doc, doc.bounds());
     let px = img.px[(outside.1 * W + outside.0) as usize];
     assert!(px[3] > 0.98 && px[0] > 0.98, "the red layer beneath shows past the patch: {px:?}");
 }

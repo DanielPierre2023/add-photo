@@ -1,5 +1,5 @@
-use photocraft_doc::LayerMask;
-use photocraft_engine::Session;
+use add_photo_doc::LayerMask;
+use add_photo_engine::Session;
 use serde_json::json;
 
 const COMMANDS: [&str; 7] = [

@@ -4,17 +4,17 @@ use super::{
     tests::{edit, first_of},
     *,
 };
+use add_photo_doc::Layer;
 use egui_kittest::Harness;
-use photocraft_doc::Layer;
 
-fn pixel_layer_app() -> Result<Box<PhotocraftApp>, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn pixel_layer_app() -> Result<Box<AddPhotoApp>, String> {
+    let mut app = AddPhotoApp::new(add_photo_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16}))?;
     app.run("layer.new.layer", json!({}))?;
     Ok(app)
 }
 
-fn layer(app: &PhotocraftApp) -> Option<&Layer> {
+fn layer(app: &AddPhotoApp) -> Option<&Layer> {
     let state = app.session.active()?;
     state.doc.layer(state.active_layer?)
 }
@@ -58,7 +58,7 @@ fn fill_stroke_and_global_light_undo_and_redo_together() {
     assert_eq!(&app.session.active().unwrap().history.entries()[before..], ["Layer Style"]);
     assert_eq!(layer(&app).unwrap().fill_opacity, 0.4);
     let edited_effects = layer(&app).unwrap().effects.clone();
-    assert!(matches!(&edited_effects.items[0], photocraft_doc::Effect::Stroke(stroke) if stroke.size == 7.0));
+    assert!(matches!(&edited_effects.items[0], add_photo_doc::Effect::Stroke(stroke) if stroke.size == 7.0));
     assert_eq!(app.session.active().unwrap().doc.global_light.angle, 45.0);
 
     app.run("edit.undo", json!({})).unwrap();
@@ -76,7 +76,7 @@ fn fill_stroke_and_global_light_undo_and_redo_together() {
 fn cancel_and_escape_leave_history_and_opacity_unchanged() {
     let app = pixel_layer_app().unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        AddPhotoApp::setup_context(&cc.egui_ctx, Default::default());
         app
     });
     let before = h.state().session.active().unwrap().history.entries().to_vec();

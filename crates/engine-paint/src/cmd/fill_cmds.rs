@@ -5,13 +5,13 @@
 //! transparency. The selection (or the whole canvas) is filled, as one history step ("Fill").
 //! Every parameter is validated: a bad one is an error, never a panic.
 
-use photocraft_algo::content_aware::FillOptions;
-use photocraft_color::BlendMode;
-use photocraft_geom::Rect;
+use add_photo_algo::content_aware::FillOptions;
+use add_photo_color::BlendMode;
+use add_photo_geom::Rect;
 #[cfg(test)]
-use photocraft_geom::TILE_SIZE;
+use add_photo_geom::TILE_SIZE;
 #[cfg(test)]
-use photocraft_raster::Surface;
+use add_photo_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::commands::{cmyk_param, color_param, layer_param, parse_blend};
@@ -107,12 +107,12 @@ pub fn fill(s: &mut Session, p: &Value) -> Result<Value> {
             // Where a pattern fill layer and a Pattern Overlay paint the pattern through the grey
             // profile (an 8- or 16-bit Grayscale document in the default grey space), so does
             // Edit › Fill (#14975).
-            let space = photocraft_compose::pattern::PatternSpace::of_pixels(&st.doc);
-            let tile = photocraft_compose::pattern::Tile::new_in(&pat, space).ok_or_else(|| bad("the pattern is empty or too large to paint"))?;
+            let space = add_photo_compose::pattern::PatternSpace::of_pixels(&st.doc);
+            let tile = add_photo_compose::pattern::Tile::new_in(&pat, space).ok_or_else(|| bad("the pattern is empty or too large to paint"))?;
             // Photoshop's Fill uses the canvas origin.
-            let place = photocraft_compose::pattern::Placement::new(Rect::EMPTY, false, phase, scale, angle);
+            let place = add_photo_compose::pattern::Placement::new(Rect::EMPTY, false, phase, scale, angle);
             out["pattern"] = json!(pat.id);
-            Source::Pixels(area, photocraft_compose::pattern::render(&tile, &place, area))
+            Source::Pixels(area, add_photo_compose::pattern::render(&tile, &place, area))
         }
         "history" => {
             // A History panel row `state` or a `snapshot`, else the History Brush's source.
@@ -134,7 +134,7 @@ pub fn fill(s: &mut Session, p: &Value) -> Result<Value> {
             let surf = st.doc.layer(lid).and_then(|l| l.surface()).ok_or_else(|| EngineError::Other("Content-Aware fill needs a pixel layer".into()))?;
             let seed = p.get("seed").and_then(Value::as_u64).unwrap_or(1);
             // The native Boolean enables quarter-turn candidates, within the existing mosaic cap.
-            let rotations = if rotate { photocraft_algo::content_aware::rotation_level("full") } else { Vec::new() };
+            let rotations = if rotate { add_photo_algo::content_aware::rotation_level("full") } else { Vec::new() };
             let options = FillOptions { rotations, scale, mirror, ..content_aware_options(adapt, seed) };
             content_aware(surf, sel, doc_bounds, &options)?
         }
@@ -145,7 +145,7 @@ pub fn fill(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // The document's own CMYK profile converts the fill colour, like the compositor and brush.
     let cmyk = crate::brush_cmds::doc_cmyk_space(s);
-    photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || {
+    add_photo_color::convert::with_cmyk_space(cmyk.as_ref(), || {
         s.edit("Fill", |doc, _| {
             let sel = doc.selection.clone();
             let (surf, lock) = crate::channel_cmds::target_surface(doc, id, p)?;

@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use add_photo_engine::prefs::{self, SECTIONS};
 use craft::ui::patterns::preferences::SettingRule;
-use photocraft_engine::prefs::{self, SECTIONS};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -146,8 +146,8 @@ pub(super) fn rules(ctx: &egui::Context) -> Vec<SettingRule> {
     ] {
         tweak(&mut rules, path, |r| r.hidden());
     }
-    // The web build has no Agents page (`custom_rows::AGENTS_PAGE`): it shows the settings PhotoCraft had before the
-    // ArtCraft Launcher's switch.
+    // The web build has no Agents page (`custom_rows::AGENTS_PAGE`): it shows the settings ADD Photo had before the
+    // ADD Launcher's switch.
     if cfg!(target_arch = "wasm32") {
         for key in ["connectAgents", "readRoot", "writeRoot", "whenAppClosed"] {
             tweak(&mut rules, &format!("integrations.{key}"), |r| r.hidden());

@@ -1,7 +1,7 @@
-use photocraft_algo::transform::{Homography, Interp, warp_surface, warp_surface_clipped};
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use add_photo_algo::transform::{Homography, Interp, warp_surface, warp_surface_clipped};
+use add_photo_color::{ColorMode, PixelFormat, SampleType};
+use add_photo_geom::Rect;
+use add_photo_raster::Surface;
 
 #[test]
 fn clipped_warp_matches_the_existing_kernel_at_every_depth() {

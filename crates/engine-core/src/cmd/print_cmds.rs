@@ -9,9 +9,9 @@
 //! explicit output path. Shared spooler transport files are private and automatically removed.
 //!
 //! Where `lp` is not on the path (a Flatpak has none), the job goes to CUPS over IPP in-process
-//! (`photocraft-ipp`, through the sandbox's `--socket=cups`), and when no print server or no
+//! (`add-photo-ipp`, through the sandbox's `--socket=cups`), and when no print server or no
 //! printer is reachable, to the app's spooler, the XDG Print portal (`PrintExt::print_spooler`;
-//! `PHOTOCRAFT_PRINT_PORTAL=1` prefers it, `=0` removes it). `"printServer"` names a server for
+//! `ADD_PHOTO_PRINT_PORTAL=1` prefers it, `=0` removes it). `"printServer"` names a server for
 //! one job and always takes the IPP route; `file.printers` lists the queues (#2728).
 //!
 //! Paths to Illustrator writes the document's paths as an Adobe Illustrator 3 compatible
@@ -22,8 +22,8 @@ use std::io::Write as _;
 
 mod windows_marks;
 
-use photocraft_color::ColorMode;
-use photocraft_doc::{Document, LayerContent, SmartSource};
+use add_photo_color::ColorMode;
+use add_photo_doc::{Document, LayerContent, SmartSource};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -416,7 +416,7 @@ fn system_spooler() -> Option<&'static str> {
 /// The printer a job goes to: the one asked for when the server knows it, else the default,
 /// else the only one; otherwise an error that names what there is.
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "windows")))]
-fn resolve_printer(requested: Option<&str>, default: Option<&str>, printers: &[photocraft_ipp::Printer]) -> std::result::Result<String, SpoolError> {
+fn resolve_printer(requested: Option<&str>, default: Option<&str>, printers: &[add_photo_ipp::Printer]) -> std::result::Result<String, SpoolError> {
     let names: Vec<&str> = printers.iter().map(|p| p.name.as_str()).collect();
     let known = |n: &str| names.iter().find(|k| k.eq_ignore_ascii_case(n)).map(|k| (*k).to_string());
     if let Some(r) = requested {
@@ -436,16 +436,16 @@ fn resolve_printer(requested: Option<&str>, default: Option<&str>, printers: &[p
 }
 
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "windows")))]
-fn cups_server(named: Option<&str>) -> std::result::Result<photocraft_ipp::Endpoint, SpoolError> {
+fn cups_server(named: Option<&str>) -> std::result::Result<add_photo_ipp::Endpoint, SpoolError> {
     match named {
         Some(server) => {
-            let ep = photocraft_ipp::Endpoint::parse(server);
+            let ep = add_photo_ipp::Endpoint::parse(server);
             if !ep.reachable() {
                 return Err(SpoolError::Failed(format!("no print server at {ep}")));
             }
             Ok(ep)
         }
-        None => photocraft_ipp::Endpoint::detect()
+        None => add_photo_ipp::Endpoint::detect()
             .ok_or_else(|| SpoolError::NoRoute("no print server: CUPS is not running, or not reachable from this sandbox; print to PDF instead".into())),
     }
 }
@@ -453,16 +453,16 @@ fn cups_server(named: Option<&str>) -> std::result::Result<photocraft_ipp::Endpo
 /// The IPP route: the job to the system's (or the named) CUPS server.
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "windows")))]
 fn cups_spool(job: &PrintJob) -> std::result::Result<String, SpoolError> {
-    let failed = |e: photocraft_ipp::Error| SpoolError::Failed(e.to_string());
+    let failed = |e: add_photo_ipp::Error| SpoolError::Failed(e.to_string());
     let ep = cups_server(job.server.as_deref())?;
-    let printers = photocraft_ipp::printers(&ep).map_err(failed)?;
+    let printers = add_photo_ipp::printers(&ep).map_err(failed)?;
     let default = printers.iter().find(|p| p.is_default).map(|p| p.name.clone());
     let printer = resolve_printer(job.printer.as_deref(), default.as_deref(), &printers)?;
     let is_class = printers.iter().any(|p| p.name == printer && p.is_class);
-    let user = std::env::var("USER").or_else(|_| std::env::var("USERNAME")).unwrap_or_else(|_| "photocraft".into());
-    let id = photocraft_ipp::print_job(
+    let user = std::env::var("USER").or_else(|_| std::env::var("USERNAME")).unwrap_or_else(|_| "add-photo".into());
+    let id = add_photo_ipp::print_job(
         &ep,
-        &photocraft_ipp::Job { printer: &printer, is_class, title: &job.title, user: &user, copies: job.copies, document: &job.pdf, format: "application/pdf" },
+        &add_photo_ipp::Job { printer: &printer, is_class, title: &job.title, user: &user, copies: job.copies, document: &job.pdf, format: "application/pdf" },
     )
     .map_err(failed)?;
     Ok(format!("job {id} on {printer}"))
@@ -499,7 +499,7 @@ fn system_printers(s: &mut Session, p: &Value) -> Result<Value> {
                 return Ok(json!({"server": Value::Null, "default": Value::Null, "printers": [], "note": why}));
             }
         };
-        let list = photocraft_ipp::printers(&ep).map_err(other)?;
+        let list = add_photo_ipp::printers(&ep).map_err(other)?;
         let default = list.iter().find(|p| p.is_default).map(|p| p.name.clone());
         let printers: Vec<Value> = list
             .iter()
@@ -856,7 +856,7 @@ fn print_image(doc: &Document, p: &Value, cmd: &str) -> Result<(PrintImage, Valu
     // RGB and Grayscale: the composite over white is the print image (no layer flatten).
     if matches!(d.mode, ColorMode::Rgb | ColorMode::Grayscale) {
         let gray = d.mode == ColorMode::Grayscale;
-        let buf = photocraft_compose::flatten(d).over_background([1.0, 1.0, 1.0]);
+        let buf = add_photo_compose::flatten(d).over_background([1.0, 1.0, 1.0]);
         let to8 = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
         let data: Vec<u8> =
             if gray { buf.px.iter().map(|p| to8(p[0])).collect() } else { buf.px.iter().flat_map(|p| [to8(p[0]), to8(p[1]), to8(p[2])]).collect() };
@@ -1159,7 +1159,7 @@ fn render_and_spool(doc: &Document, p: &Value, cmd: &str, spooler: Option<&Spool
         printer: p.get("printer").and_then(Value::as_str).filter(|v| !v.is_empty()).map(str::to_string),
         copies,
         title: doc.name.clone(),
-        // PhotoCraft already placed and scaled the image on its physical sheet. Scaling again
+        // ADD Photo already placed and scaled the image on its physical sheet. Scaling again
         // in the driver would change the preview, print resolution and crop-mark positions.
         scaling: craft_print::Scaling::Exact,
         ..Default::default()
@@ -1456,7 +1456,7 @@ fn printer_page(_: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// `file.print.page` with printing turned off or not (`disabled`). A test passes `false` to reach the printer route,
-/// which `printing_disabled` never is once a test of the process or CI's `PHOTOCRAFT_NO_PRINT` turned it off.
+/// which `printing_disabled` never is once a test of the process or CI's `ADD_PHOTO_NO_PRINT` turned it off.
 fn page_of_printer(p: &Value, disabled: bool) -> Result<Value> {
     // Checked before the printer, so a bad value is the error whether or not a printer answers.
     let landscape = match p.get("orientation").filter(|v| !v.is_null()) {
@@ -1471,7 +1471,7 @@ fn page_of_printer(p: &Value, disabled: bool) -> Result<Value> {
     // A driver query is still a call into a printer driver, which can hang (and holds SPOOLER
     // while it does), so a process that turned printing off asks no driver here either.
     if disabled {
-        return Err(other("printing is disabled in this process (disable_printing or PHOTOCRAFT_NO_PRINT); file.print.page asks no printer driver"));
+        return Err(other("printing is disabled in this process (disable_printing or ADD_PHOTO_NO_PRINT); file.print.page asks no printer driver"));
     }
     let printer = printer_name(p)?;
     if let Some(landscape) = landscape {
@@ -1496,20 +1496,20 @@ fn page_of_printer(p: &Value, disabled: bool) -> Result<Value> {
 static PRINTING_DISABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Refuse to spool anything, or ask a printer driver for its page, from this process from now on
-/// (tests, fuzzing). The `PHOTOCRAFT_NO_PRINT` environment variable does the same for a whole
+/// (tests, fuzzing). The `ADD_PHOTO_NO_PRINT` environment variable does the same for a whole
 /// shell (CI).
 pub fn disable_printing() {
     PRINTING_DISABLED.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// Whether spooling is blocked by [`disable_printing`] or `PHOTOCRAFT_NO_PRINT`.
+/// Whether spooling is blocked by [`disable_printing`] or `ADD_PHOTO_NO_PRINT`.
 pub fn printing_disabled() -> bool {
-    PRINTING_DISABLED.load(std::sync::atomic::Ordering::Relaxed) || std::env::var_os("PHOTOCRAFT_NO_PRINT").is_some_and(|v| !v.is_empty() && v != "0")
+    PRINTING_DISABLED.load(std::sync::atomic::Ordering::Relaxed) || std::env::var_os("ADD_PHOTO_NO_PRINT").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
 fn require_printing_enabled() -> Result<()> {
     if printing_disabled() {
-        Err(other("printing is disabled in this process (photocraft_engine::print_cmds::disable_printing or PHOTOCRAFT_NO_PRINT); use dryRun: true"))
+        Err(other("printing is disabled in this process (add_photo_engine::print_cmds::disable_printing or ADD_PHOTO_NO_PRINT); use dryRun: true"))
     } else {
         Ok(())
     }
@@ -1562,16 +1562,16 @@ fn package(s: &mut Session, p: &Value) -> Result<Value> {
     let links_dir = join(&folder, "Links");
     // Copy every linked file once; relink the copy of the document to the copies.
     let mut copied: Vec<(String, String)> = Vec::new();
-    let mut relinks: Vec<(photocraft_doc::LayerId, String)> = Vec::new();
+    let mut relinks: Vec<(add_photo_doc::LayerId, String)> = Vec::new();
     // (layer, the link's old base name, the base name its copy got), for copies renamed by a clash.
-    let mut renames: Vec<(photocraft_doc::LayerId, String, String)> = Vec::new();
+    let mut renames: Vec<(add_photo_doc::LayerId, String, String)> = Vec::new();
     let mut missing = Vec::new();
     for (_, _, l) in doc.walk() {
         let LayerContent::Smart(so) = &l.content else { continue };
         let SmartSource::Linked { path } = &so.source else { continue };
         // PSD stores embedded placed files as Linked sources keyed by their UUID. Their payload
         // remains in the document's global blocks, so they are not filesystem links to collect.
-        if photocraft_io::linked::embedded_payload(&doc.metadata, path).is_some() {
+        if add_photo_io::linked::embedded_payload(&doc.metadata, path).is_some() {
             continue;
         }
         if missing.contains(path) {
@@ -1611,7 +1611,7 @@ fn package(s: &mut Session, p: &Value) -> Result<Value> {
                     missing.push(path.clone());
                     continue;
                 };
-                // Only a file PhotoCraft can place is copied; anything else is packaged as missing.
+                // Only a file ADD Photo can place is copied; anything else is packaged as missing.
                 match read_file(&file.to_string_lossy()).ok().filter(|bytes| crate::file_cmds::import(&fname, bytes).is_ok()) {
                     Some(bytes) => {
                         write_file(&t, &bytes)?;
@@ -1665,7 +1665,7 @@ pub fn paths_to_ai(doc: &Document, which: &str) -> Result<(String, usize)> {
     let dpi = f64::from(doc.resolution_dpi.max(1.0));
     let k = 72.0 / dpi;
     let (w, h) = (f64::from(doc.size.width) * k, f64::from(doc.size.height) * k);
-    let mut chosen: Vec<&photocraft_doc::Path> = Vec::new();
+    let mut chosen: Vec<&add_photo_doc::Path> = Vec::new();
     match which {
         "all" => {
             chosen.extend(doc.paths.iter().map(|p| &p.path));
@@ -1678,7 +1678,7 @@ pub fn paths_to_ai(doc: &Document, which: &str) -> Result<(String, usize)> {
         name => chosen.extend(doc.paths.iter().filter(|p| p.name == name).map(|p| &p.path)),
     }
     let mut s = String::new();
-    s.push_str("%!PS-Adobe-2.0 EPSF-1.2\n%%Creator: PhotoCraft\n");
+    s.push_str("%!PS-Adobe-2.0 EPSF-1.2\n%%Creator: ADD Photo\n");
     s.push_str(&format!("%%Title: ({})\n", ps_comment_text(&doc.name).replace([')', '('], "_")));
     s.push_str(&format!(
         "%%BoundingBox: 0 0 {} {}\n%%HiResBoundingBox: 0 0 {w:.4} {h:.4}\n%AI3_Cropmarks: 0 0 {w:.4} {h:.4}\n",
@@ -1697,17 +1697,17 @@ pub fn paths_to_ai(doc: &Document, which: &str) -> Result<(String, usize)> {
         // One marked block per path, one group per subpath. A `Join` subpath belongs to the
         // component before it, so it writes that component's note (union when none precedes).
         s.push_str("%Adobe_Photoshop_Path_Begin:<< /defaultFill false >>\n");
-        let mut component_op = photocraft_doc::PathOp::Combine;
+        let mut component_op = add_photo_doc::PathOp::Combine;
         for sp in subs {
-            if sp.op != photocraft_doc::PathOp::Join {
+            if sp.op != add_photo_doc::PathOp::Join {
                 component_op = sp.op;
             }
             s.push_str("*u\n");
             s.push_str(match component_op {
-                photocraft_doc::PathOp::Exclude => "%AI3_Note:<< /operation /xor /defaultFill false >>\n",
-                photocraft_doc::PathOp::Subtract => "%AI3_Note:<< /operation /subtract >>\n",
-                photocraft_doc::PathOp::Intersect => "%AI3_Note:<< /operation /intersect >>\n",
-                photocraft_doc::PathOp::Combine | photocraft_doc::PathOp::Join => "%AI3_Note:<< /operation /union >>\n",
+                add_photo_doc::PathOp::Exclude => "%AI3_Note:<< /operation /xor /defaultFill false >>\n",
+                add_photo_doc::PathOp::Subtract => "%AI3_Note:<< /operation /subtract >>\n",
+                add_photo_doc::PathOp::Intersect => "%AI3_Note:<< /operation /intersect >>\n",
+                add_photo_doc::PathOp::Combine | add_photo_doc::PathOp::Join => "%AI3_Note:<< /operation /union >>\n",
             });
             s.push_str("1 XR\n");
             let (x, y) = pt(sp.knots[0].anchor.x, sp.knots[0].anchor.y);

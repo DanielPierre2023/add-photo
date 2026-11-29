@@ -4,11 +4,11 @@
 #[path = "../support/current_affinity.rs"]
 mod fixture;
 
+use add_photo_doc::Document;
+use add_photo_geom::Rect;
+use add_photo_io::{ExportOptions, export, import};
 use craft_affinity::synth::Method;
 use fixture::{Marker, document};
-use photocraft_doc::Document;
-use photocraft_geom::Rect;
-use photocraft_io::{ExportOptions, export, import};
 
 fn boards(doc: &Document) -> Vec<(String, Rect)> {
     doc.artboards().into_iter().map(|(_, name, a)| (name.to_string(), a.rect)).collect()
@@ -16,7 +16,7 @@ fn boards(doc: &Document) -> Vec<(String, Rect)> {
 
 fn pixels(doc: &Document) -> Vec<u8> {
     let bytes = export(doc, "boards.png", &ExportOptions::default()).unwrap().bytes;
-    photocraft_codecs::decode(&bytes).unwrap().data().to_vec()
+    add_photo_codecs::decode(&bytes).unwrap().data().to_vec()
 }
 
 #[test]

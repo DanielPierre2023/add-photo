@@ -1,6 +1,7 @@
 //! The frame's stroke cells: the check box, colour well, width and alignment shared by the options bar and the
 //! Properties section, and the stroke's JSON for the engine.
 
+use add_photo_doc::{Color, Fill, ShapeStroke, StrokeAlign};
 use craft::behavior::EditEvents;
 use craft::color_ui::ui::{ColorPopover, PickedColor};
 use craft::theme::Srgba;
@@ -11,7 +12,6 @@ use craft::ui::pickers::Select;
 use craft::ui::runtime::env::UnitKind;
 use craft::ui::text::NumberField;
 use egui::Ui;
-use photocraft_doc::{Color, Fill, ShapeStroke, StrokeAlign};
 use serde_json::{Value, json};
 
 /// A pass in which a stroke cell changed the value.

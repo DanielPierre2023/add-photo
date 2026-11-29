@@ -1,15 +1,15 @@
-//! The craft framework's runtime on PhotoCraft's context, hosted through `craft::ui::shell::embed`
+//! The craft framework's runtime on ADD Photo's context, hosted through `craft::ui::shell::embed`
 //! (craft-libs docs/craft-framework.md 2.2, "Host the runtime from your own eframe `App`"):
-//! installed once with PhotoCraft's fonts, then given PhotoCraft's preferences before each frame.
+//! installed once with ADD Photo's fonts, then given ADD Photo's preferences before each frame.
 //!
 //! eframe's `ui` calls `embed::before_ui` first, which hands the runtime the native window (on
 //! Windows the runtime answers its hit test: resize edges, the title bar's move area, snap
 //! layouts) and fits the window to its monitor once.
 //!
-//! The `craft` facade features PhotoCraft enables for this: `text`, `text-font-picker`,
+//! The `craft` facade features ADD Photo enables for this: `text`, `text-font-picker`,
 //! `font-manager`, `menu`, `timeline` and `print`, plus `dialogs` on native targets.
 
-use photocraft_engine::actions_cmds::ActionsExt;
+use add_photo_engine::actions_cmds::ActionsExt;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -32,15 +32,15 @@ use craft::ui::shell::embed;
 use craft::window::policy::Decision;
 // Tests run headless: the desktop pointer Windows tells is the mouse of the machine running them, not the test's
 // pointer, so tests see no desktop services on any platform, as on Linux.
+use add_photo_engine::Session;
+use add_photo_engine::prefs::{AppearanceMode, Preferences, UiDensity};
 #[cfg(test)]
 use craft::window::system::NoWindows as Desktop;
 #[cfg(not(test))]
 use craft::window::system::SystemWindows as Desktop;
-use photocraft_engine::Session;
-use photocraft_engine::prefs::{AppearanceMode, Preferences, UiDensity};
 use serde_json::Value;
 
-use super::PhotocraftApp;
+use super::AddPhotoApp;
 use crate::i18n;
 use crate::state::Tool;
 use crate::theme::AppTheme;
@@ -66,7 +66,7 @@ pub(crate) fn placement_store(settings: Option<&std::path::Path>) -> Option<Arc<
 /// Only `theme::install_runtime` calls it.
 pub(crate) fn install(ctx: &egui::Context, fonts: &UiFonts<'_>, frame: Option<Decision>, settings: Option<&std::path::Path>) {
     // The wheel zooms with the canvas's own keys and scrolls sideways with Shift or Command, as
-    // PhotoCraft's input always has.
+    // ADD Photo's input always has.
     let wheel = WheelModifiers::new(egui::Modifiers::NONE, egui::Modifiers::SHIFT | egui::Modifiers::COMMAND);
     let wake = ctx.clone();
     let mut spec = InstallSpec::new(ShellInfo::default().backend(Backend::from_env()), Arc::new(Desktop))
@@ -97,9 +97,9 @@ pub(crate) fn install(ctx: &egui::Context, fonts: &UiFonts<'_>, frame: Option<De
 }
 
 #[cfg(test)]
-type TestBody = Box<dyn FnMut(&mut egui::Ui, &mut PhotocraftApp)>;
+type TestBody = Box<dyn FnMut(&mut egui::Ui, &mut AddPhotoApp)>;
 
-/// What PhotoCraft keeps for the framework: the `Host` its components read services from, and
+/// What ADD Photo keeps for the framework: the `Host` its components read services from, and
 /// the host of the framework dialogs it opens.
 pub struct Framework {
     /// A test harness's own pass body, run in place of the app's frame (see [`BuildApp`]).
@@ -149,7 +149,7 @@ pub struct Framework {
     pub(crate) delivered: Vec<Fired>,
     /// The suite's theme selection, shared with the other Craft apps.
     suite: SuiteClient,
-    /// The theme slots and mode as PhotoCraft's preferences and the suite last agreed on them.
+    /// The theme slots and mode as ADD Photo's preferences and the suite last agreed on them.
     synced: Option<ThemePrefs>,
     /// The preferences' rev `synced` was taken at: with no suite move since, nothing to sync.
     synced_rev: Option<u64>,
@@ -197,7 +197,7 @@ impl ThemePrefs {
         ThemePrefs { mode: i.appearance_mode, dark: i.dark_theme.clone(), light: i.light_theme.clone(), size: i.density }
     }
 
-    /// What the suite shows: its chosen fields, else PhotoCraft's defaults.
+    /// What the suite shows: its chosen fields, else ADD Photo's defaults.
     fn of_suite(choice: &SuiteChoice) -> Self {
         let defaults = defaults();
         let shown = choice.with_defaults(&defaults);
@@ -245,7 +245,7 @@ fn app_density(size: Size) -> UiDensity {
     }
 }
 
-/// The suite's size for PhotoCraft's density preference; the root resolves its tokens under it.
+/// The suite's size for ADD Photo's density preference; the root resolves its tokens under it.
 fn suite_size(density: UiDensity) -> Size {
     match density {
         UiDensity::Compact => Size::Compact,
@@ -253,12 +253,12 @@ fn suite_size(density: UiDensity) -> Size {
     }
 }
 
-/// PhotoCraft's theme in the dark mode when nobody chose one: Pro (Medium Gray).
+/// ADD Photo's theme in the dark mode when nobody chose one: Pro (Medium Gray).
 const DEFAULT_DARK: &str = "craft.artcraft";
-/// PhotoCraft's theme in the light mode when nobody chose one: Pro (Light).
+/// ADD Photo's theme in the light mode when nobody chose one: Pro (Light).
 const DEFAULT_LIGHT: &str = "craft.pro";
 
-/// What PhotoCraft shows for each suite field nobody has chosen: Pro (Medium Gray) in the dark
+/// What ADD Photo shows for each suite field nobody has chosen: Pro (Medium Gray) in the dark
 /// mode, Pro in the light, and the dark mode, with the Creative component set.
 fn defaults() -> AppDefaults {
     let theme = |id: &str| ThemeId::parse(id).unwrap_or_else(|_| ThemeId::suite_default());
@@ -271,7 +271,7 @@ fn defaults() -> AppDefaults {
     }
 }
 
-/// PhotoCraft's size overrides: Photoshop's panel dock width, and 12-point Label and Mono text in the compact density.
+/// ADD Photo's size overrides: Photoshop's panel dock width, and 12-point Label and Mono text in the compact density.
 const SIZES: &[u8] = include_bytes!("sizes.json");
 
 /// The size overrides, parsed once: the root keeps one `Arc` so the runtime's token and hit-size caches, which key on
@@ -281,7 +281,7 @@ fn app_sizes() -> &'static Arc<AppSizes> {
     &SIZES_ONCE
 }
 
-/// The root values PhotoCraft gives the runtime before the theme, mode, scale and direction: the
+/// The root values ADD Photo gives the runtime before the theme, mode, scale and direction: the
 /// contrast, size and sizes a theme's tokens resolve under.
 fn base_root() -> RootEnv {
     let mut root = RootEnv::new();
@@ -304,7 +304,7 @@ impl Default for Framework {
 
 fn build_host(sections: &Arc<PrefSections>, lang: &str, files: Option<&Arc<dyn Files>>) -> Host {
     let i18n = i18n::framework_i18n();
-    let mut builder = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: env!("CARGO_PKG_VERSION") })
+    let mut builder = Host::builder(AppInfo { id: "add-photo", name: "ADD Photo", version: env!("CARGO_PKG_VERSION") })
         .i18n(Arc::clone(i18n))
         .settings(Arc::clone(sections) as Arc<dyn SectionStore>)
         .jobs(craft::host::default_jobs());
@@ -376,7 +376,7 @@ impl Framework {
         self.sections.sync(session);
     }
 
-    /// The input for the coming frame, from PhotoCraft's preferences: the held states of every command
+    /// The input for the coming frame, from ADD Photo's preferences: the held states of every command
     /// source, the held catalog and overrides, and `gate` over the commands.
     fn frame_input(
         &mut self,
@@ -408,8 +408,8 @@ impl Framework {
         // Length fields read the Point/Pica size from the root; each passes its document's pixels
         // per inch in its own `LengthUnits`.
         root.values.set(match session.prefs().units_and_rulers.point_size {
-            photocraft_engine::prefs::PointSize::PostScript => PointSize::PostScript,
-            photocraft_engine::prefs::PointSize::Traditional => PointSize::Traditional,
+            add_photo_engine::prefs::PointSize::PostScript => PointSize::PostScript,
+            add_photo_engine::prefs::PointSize::Traditional => PointSize::Traditional,
         });
         let mut commands = CommandInput::new().states(&self.held_states.states);
         if let Some(catalog) = &self.catalog {
@@ -429,7 +429,7 @@ impl Framework {
         }
         use craft::theme_store::{StoreOptions, SuiteDir, SuiteWatch};
         let ctx = ctx.clone();
-        let options = StoreOptions::new(concat!("photocraft ", env!("CARGO_PKG_VERSION")));
+        let options = StoreOptions::new(concat!("add-photo ", env!("CARGO_PKG_VERSION")));
         self.suite = SuiteClient::new(SuiteWatch::open(&SuiteDir::resolve(false), options, move || ctx.request_repaint()));
         self.synced = None;
         self.synced_rev = None;
@@ -505,9 +505,9 @@ impl Framework {
         changed
     }
 
-    /// The theme `id` to show in the dark or light mode: PhotoCraft's palette for it, else its
+    /// The theme `id` to show in the dark or light mode: ADD Photo's palette for it, else its
     /// tokens resolved from the suite's definition under the root's contrast, size and sizes, as
-    /// the runtime resolves its own. A theme the suite can't resolve shows as PhotoCraft's default
+    /// the runtime resolves its own. A theme the suite can't resolve shows as ADD Photo's default
     /// for the mode.
     pub(crate) fn theme_for(&self, id: &ThemeId, dark: bool, ctx: &egui::Context) -> AppTheme {
         #[cfg(test)]
@@ -552,7 +552,7 @@ impl Framework {
         }
     }
 
-    /// The name of theme `id` for a menu: PhotoCraft's own name for its palettes, else the suite's.
+    /// The name of theme `id` for a menu: ADD Photo's own name for its palettes, else the suite's.
     pub(crate) fn theme_name(&self, id: &ThemeId, dark: bool) -> String {
         AppTheme::palette_label(id.as_str(), dark)
             .map(str::to_owned)
@@ -587,7 +587,7 @@ impl Framework {
     }
 
     /// Takes the runtime's keymap overrides built from `key` ([`Self::overrides_key`]). The pane
-    /// moves are unbound in the overrides, because PhotoCraft's own table binds F6 and Shift+F6
+    /// moves are unbound in the overrides, because ADD Photo's own table binds F6 and Shift+F6
     /// (Window › Color, Select › Modify › Feather) until those are a framework `CommandSet`. The
     /// held `Arc` is replaced only when the bindings differ, so the runtime rebuilds its keymap
     /// only on a change.
@@ -612,23 +612,23 @@ pub(crate) type SourceStates = Vec<(CommandRef, CommandState)>;
 
 /// The id a command source's states are derived under.
 pub(crate) fn states_id(source: &'static str) -> egui::Id {
-    egui::Id::unique(("photocraft-states", source))
+    egui::Id::unique(("add-photo-states", source))
 }
 
 /// `build`'s states for `source`, derived from `facts`: the kept `Arc` while the facts are unchanged, else a new build.
 /// The facts can hold only checked inputs, but nothing checks that they hold everything `build` reads: a read they
 /// leave out keeps stale states, which the held-equals-fresh trial catches.
-pub(crate) fn derived_states<K: MemoProps>(app: &PhotocraftApp, source: &'static str, facts: &K, build: impl FnOnce() -> SourceStates) -> Arc<SourceStates> {
+pub(crate) fn derived_states<K: MemoProps>(app: &AddPhotoApp, source: &'static str, facts: &K, build: impl FnOnce() -> SourceStates) -> Arc<SourceStates> {
     craft::ui::runtime::derived::derived(app.ctx(), states_id(source), facts, build)
 }
 
 /// The states of a source that has no command states: one shared empty list, whatever the source's name.
-pub(crate) fn no_states(app: &PhotocraftApp, _name: &'static str) -> Arc<SourceStates> {
+pub(crate) fn no_states(app: &AddPhotoApp, _name: &'static str) -> Arc<SourceStates> {
     derived_states(app, "none", &(), Vec::new)
 }
 
 /// A source's states for the coming frame, derived under the source's name ([`states_id`]) from what they read.
-pub(crate) type StatesOf = fn(&PhotocraftApp, &'static str) -> Arc<SourceStates>;
+pub(crate) type StatesOf = fn(&AddPhotoApp, &'static str) -> Arc<SourceStates>;
 
 /// One user of the framework's command sets: the states its commands show and the runner of the
 /// ones it fires.
@@ -638,7 +638,7 @@ pub(crate) struct CommandSource {
     /// The states of the source's commands.
     pub(crate) states: StatesOf,
     /// Runs `command` when it is this source's; whether it was.
-    run: fn(&mut PhotocraftApp, &egui::Context, &CommandRef) -> bool,
+    run: fn(&mut AddPhotoApp, &egui::Context, &CommandRef) -> bool,
 }
 
 /// Every command source besides the panels' ([`crate::panels::registry::PANELS`], one source each), in the order
@@ -664,7 +664,7 @@ pub(crate) fn sources() -> impl Iterator<Item = (&'static str, StatesOf)> {
 }
 
 /// Every source's states, in [`sources`]' order.
-fn source_states(app: &PhotocraftApp) -> impl Iterator<Item = Arc<SourceStates>> + '_ {
+fn source_states(app: &AddPhotoApp) -> impl Iterator<Item = Arc<SourceStates>> + '_ {
     sources().map(move |(name, states)| states(app, name))
 }
 
@@ -678,18 +678,18 @@ pub(crate) struct HeldStates {
 }
 
 /// The tool commands: the current tool's row is checked.
-fn build_tool_states(app: &PhotocraftApp) -> SourceStates {
+fn build_tool_states(app: &AddPhotoApp) -> SourceStates {
     Tool::ALL.iter().map(|&tool| (CommandRef::from(crate::panels::tool_commands::command_of(tool)), CommandState::new().checked(app.ui.tool == tool))).collect()
 }
 
 /// [`build_tool_states`], derived from the tool.
-fn tool_states(app: &PhotocraftApp, name: &'static str) -> Arc<SourceStates> {
+fn tool_states(app: &AddPhotoApp, name: &'static str) -> Arc<SourceStates> {
     derived_states(app, name, &(app.ui.tool as u64), || build_tool_states(app))
 }
 
 /// Brings the held states up to date for the coming frame. A source whose states are the `Arc` it last gave costs a
 /// pointer compare; the held list is written only when a source's states differ by value from the ones it last gave.
-fn command_states(app: &PhotocraftApp, held: &mut HeldStates) {
+fn command_states(app: &AddPhotoApp, held: &mut HeldStates) {
     let mut changed = false;
     for (at, states) in source_states(app).enumerate() {
         match held.kept.get_mut(at) {
@@ -717,7 +717,7 @@ fn command_states(app: &PhotocraftApp, held: &mut HeldStates) {
 mod catalog_tests;
 
 /// Selects the tool a tool command names.
-fn run_tool(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
+fn run_tool(app: &mut AddPhotoApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
     let Some(command) = crate::panels::tool_commands::ToolCommand::from_ref(command) else {
         return false;
     };
@@ -726,13 +726,13 @@ fn run_tool(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &CommandRef)
 }
 
 /// Runs `command` through the first source that owns it, the panels first; whether one did.
-pub(crate) fn run_command(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_command(app: &mut AddPhotoApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     crate::panels::registry::run_fired(app, ctx, command) || COMMAND_SOURCES.iter().any(|source| (source.run)(app, ctx, command))
 }
 
-impl PhotocraftApp {
+impl AddPhotoApp {
     /// Before each frame (`raw_input_hook`): the runtime's output of the last frame, and its
-    /// input for this one. Of the output, PhotoCraft keeps the fired commands (`shortcuts::handle`
+    /// input for this one. Of the output, ADD Photo keeps the fired commands (`shortcuts::handle`
     /// runs them), the commands the canvas ran (`record_view_commands`, in `logic`) and whether a
     /// component refused its input.
     pub(crate) fn framework_before_input(&mut self, ctx: &egui::Context) {
@@ -773,13 +773,13 @@ impl PhotocraftApp {
         });
     }
 
-    /// Whether a dialog is open, PhotoCraft's own or a framework one: the canvas, shortcuts, menus and tools under it
+    /// Whether a dialog is open, ADD Photo's own or a framework one: the canvas, shortcuts, menus and tools under it
     /// take no input.
     pub fn dialog_open(&self) -> bool {
         !self.framework.dialogs.stack().is_empty()
     }
 
-    /// How many dialogs are open, PhotoCraft's own and framework ones.
+    /// How many dialogs are open, ADD Photo's own and framework ones.
     pub fn dialog_count(&self) -> usize {
         self.framework.dialogs.stack().ids().count()
     }
@@ -790,7 +790,7 @@ impl PhotocraftApp {
     }
 }
 
-/// The framework's settings sections, kept in PhotoCraft's preferences (`Preferences::sections`).
+/// The framework's settings sections, kept in ADD Photo's preferences (`Preferences::sections`).
 /// Components write from inside a pass, where the session isn't reachable: the tables wait here
 /// and reach the preferences before the next frame.
 #[derive(Default)]
@@ -863,9 +863,9 @@ impl SectionStore for PrefSections {
 }
 
 /// One frame with the runtime installed on a fresh context, running only the root window's close
-/// path with PhotoCraft's decision, as `logic` does.
+/// path with ADD Photo's decision, as `logic` does.
 #[cfg(test)]
-pub(crate) fn close_path_frame(app: &mut PhotocraftApp, input: egui::RawInput) -> egui::FullOutput {
+pub(crate) fn close_path_frame(app: &mut AddPhotoApp, input: egui::RawInput) -> egui::FullOutput {
     let ctx = app.ctx().clone();
     install(&ctx, &UiFonts::new(&craft::ui::fonts::I18nScripts), None, None);
     ctx.run_ui(input, |ui| embed::logic(ui.ctx(), || crate::discard_ui::close_decision(app)))
@@ -876,20 +876,16 @@ pub(crate) fn close_path_frame(app: &mut PhotocraftApp, input: egui::RawInput) -
 /// event, so the hooks belong to the harness's passes, not to the code that steps it.
 #[cfg(test)]
 pub(crate) trait BuildApp {
-    fn build_app(
-        self,
-        body: impl FnMut(&mut egui::Ui, &mut PhotocraftApp) + 'static,
-        app: Box<PhotocraftApp>,
-    ) -> egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+    fn build_app(self, body: impl FnMut(&mut egui::Ui, &mut AddPhotoApp) + 'static, app: Box<AddPhotoApp>) -> egui_kittest::Harness<'static, Box<AddPhotoApp>>;
 }
 
 #[cfg(test)]
-impl BuildApp for egui_kittest::HarnessBuilder<Box<PhotocraftApp>> {
+impl BuildApp for egui_kittest::HarnessBuilder<Box<AddPhotoApp>> {
     fn build_app(
         self,
-        body: impl FnMut(&mut egui::Ui, &mut PhotocraftApp) + 'static,
-        mut app: Box<PhotocraftApp>,
-    ) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+        body: impl FnMut(&mut egui::Ui, &mut AddPhotoApp) + 'static,
+        mut app: Box<AddPhotoApp>,
+    ) -> egui_kittest::Harness<'static, Box<AddPhotoApp>> {
         app.framework.test_body = Some(Box::new(body));
         let ctx = app.ctx().clone();
         self.with_context(ctx).build_eframe(move |_| app)
@@ -901,7 +897,7 @@ impl BuildApp for egui_kittest::HarnessBuilder<Box<PhotocraftApp>> {
 /// the pass's keys fired go to `shortcuts::handle` in the same frame, as `raw_input_hook` and
 /// `logic` hand them over in the next one.
 #[cfg(test)]
-pub(crate) fn keys_pass(app: &mut PhotocraftApp, ctx: &egui::Context, input: egui::RawInput, body: impl FnMut(&mut egui::Ui)) {
+pub(crate) fn keys_pass(app: &mut AddPhotoApp, ctx: &egui::Context, input: egui::RawInput, body: impl FnMut(&mut egui::Ui)) {
     app.framework_before_input(ctx);
     crate::testing::run_ui(ctx, input, body);
     // Collects what this pass fired.
@@ -976,7 +972,7 @@ mod tests {
         assert_eq!(store.read("one"), None);
     }
 
-    /// Every theme PhotoCraft has a palette for names a framework built-in.
+    /// Every theme ADD Photo has a palette for names a framework built-in.
     #[test]
     fn every_palette_theme_is_a_builtin() {
         let builtins = craft::theme::builtins();
@@ -986,7 +982,7 @@ mod tests {
         assert_eq!(crate::theme::AppTheme::pro_medium().id().as_str(), "craft.artcraft");
     }
 
-    /// The size overrides PhotoCraft ships read without an error, so none is dropped at startup.
+    /// The size overrides ADD Photo ships read without an error, so none is dropped at startup.
     #[test]
     fn the_size_overrides_parse() {
         if let Err(errors) = craft::theme::AppSizes::parse(super::SIZES) {

@@ -22,7 +22,7 @@ longer compiles. Both move, against the top crate's public API.
         test modules it left without a test (unless other code names them), and prunes imports.
         A module that already exists (an earlier move in the area) gets the new tests appended, in
         a module of their own when a name would clash. Helpers are copied as written, and only
-        those the moved tests use. Paths in code become `photocraft_engine::...` and
+        those the moved tests use. Paths in code become `add_photo_engine::...` and
         `crate::session()` becomes `Session::new()`; string literals stay as written.
         `.config/ci-test-times.tsv` follows the moved tests.
 
@@ -303,12 +303,12 @@ def rewrite(text, ctx, node):
     A call of core's private `file_cmds::flattened` becomes its public equivalent unless the moved
     code has a `flattened` of its own (helpers are copied as written)."""
     t = sub_code(text, r"\bcrate::session\(\)", lambda t, x: "Session::new()")
-    t = sub_code(t, r"(?<![A-Za-z0-9_])crate::", lambda t, x: "photocraft_engine::")
+    t = sub_code(t, r"(?<![A-Za-z0-9_])crate::", lambda t, x: "add_photo_engine::")
     if "flattened" not in ctx.get("defined", ()) and not re.match(r"\s*(?:#\[[^\]]*\]\s*)*(?:pub\s+)?use\b", t.lstrip()):
         t = sub_code(
             t,
-            r"(?<![A-Za-z0-9_:.])(?:photocraft_engine::file_cmds::)?flattened\(((?:[^()]|\([^()]*\))*)\)",
-            lambda t, x: f"photocraft_compose::flatten_to_surface({t[x.start(1) : x.end(1)]}, None)",
+            r"(?<![A-Za-z0-9_:.])(?:add_photo_engine::file_cmds::)?flattened\(((?:[^()]|\([^()]*\))*)\)",
+            lambda t, x: f"add_photo_compose::flatten_to_surface({t[x.start(1) : x.end(1)]}, None)",
         )
     if node.parent is None:
         t = sub_code(t, r"(?<![A-Za-z0-9_:])super::", lambda t, x: ctx["parent"])
@@ -407,7 +407,7 @@ def prune_tree(t, used, parent=""):
         if seg.endswith("*"):
             return t
         name = alias or seg.split("::")[-1]
-        if STRIP[0] and name in ("Session", "json") and "::" in seg and seg.count("::") >= 1 and not seg.startswith("serde_json") and seg != "photocraft_engine::Session":
+        if STRIP[0] and name in ("Session", "json") and "::" in seg and seg.count("::") >= 1 and not seg.startswith("serde_json") and seg != "add_photo_engine::Session":
             return None
         if name == "self":
             name = alias or parent.rstrip(":").split("::")[-1]
@@ -484,7 +484,7 @@ _PUB_SRC = []
 
 
 def module_public(parent):
-    """Whether the top crate names the module `parent` (photocraft_engine::a::b::) publicly."""
+    """Whether the top crate names the module `parent` (add_photo_engine::a::b::) publicly."""
     if not _PUB_SRC:
         for d in (SRC, ROOT + "/crates/engine/src"):
             for dp, _, fs in os.walk(d):
@@ -550,8 +550,8 @@ def parent_path(unit):
     if p and p[0] == "cmd" and len(p) > 1:
         p = p[1:]
     if not p:
-        return "photocraft_engine::"
-    return "photocraft_engine::" + "::".join(p) + "::"
+        return "add_photo_engine::"
+    return "add_photo_engine::" + "::".join(p) + "::"
 
 
 def move(tsv):
@@ -703,7 +703,7 @@ def own_items_use(u, text):
     if not names:
         return ""
     p = u.modpath[1:] if u.modpath[0] == "cmd" and len(u.modpath) > 1 else u.modpath
-    return "use photocraft_engine::" + "::".join(p) + "::{" + ", ".join(names) + "};\n"
+    return "use add_photo_engine::" + "::".join(p) + "::{" + ", ".join(names) + "};\n"
 
 
 def parent_helpers(pu, text, used):
@@ -764,7 +764,7 @@ def parent_uses(u, body):
         first = re.match(r"[A-Za-z_]\w*", mm.group(1).strip())
         if not first or first.group(0) in local or first.group(0) in ("self", "super"):
             continue
-        t = re.sub(r"(?<![A-Za-z0-9_])crate::", "photocraft_engine::", t)
+        t = re.sub(r"(?<![A-Za-z0-9_])crate::", "add_photo_engine::", t)
         STRIP[0] = True
         t = prune_use(t, used)
         STRIP[0] = False
@@ -776,11 +776,11 @@ def parent_uses(u, body):
 
 def inject(body):
     if re.search(r"(?<![A-Za-z0-9_:])Result<[^,<>]*>", body) and not re.search(r"\buse [^;]*\bResult\b", body):
-        body = "use photocraft_engine::Result;\n" + body
+        body = "use add_photo_engine::Result;\n" + body
     if re.search(r"\bjson!", body) and not re.search(r"\buse serde_json::[^;]*\bjson\b", body):
         body = "use serde_json::json;\n" + body
-    if re.search(r"\bSession\b", body) and not re.search(r"\buse photocraft_engine::(?:\{[^}]*)?\bSession\b", body):
-        body = "use photocraft_engine::Session;\n" + body
+    if re.search(r"\bSession\b", body) and not re.search(r"\buse add_photo_engine::(?:\{[^}]*)?\bSession\b", body):
+        body = "use add_photo_engine::Session;\n" + body
     return body
 
 
@@ -1124,12 +1124,12 @@ def list_tests(crate, previous, old_ref):
 
 def remap_times(crate, moved):
     """`.config/ci-test-times.tsv`, for this run's changes only: rows of core tests whose module is
-    now the crate's name its binary, rows of the tests moved by this run name `photocraft-engine::it`
+    now the crate's name its binary, rows of the tests moved by this run name `add-photo-engine::it`
     and their new path, and the `bin` rows move those tests' count and seconds (timed rows exactly,
     the rest at core's average untimed time). The crate's whole test count moves only on the first
     run after its cut (when it has no `bin` row yet). Running it again changes nothing."""
     path = f"{ROOT}/.config/ci-test-times.tsv"
-    core, top, it = "photocraft-engine-core", f"photocraft-engine-{crate}", "photocraft-engine::it"
+    core, top, it = "add-photo-engine-core", f"add-photo-engine-{crate}", "add-photo-engine::it"
     prefixes = tuple(u.replace("/", "::") + "::" for u in crate_units(crate))
     lines = open(path).read().split("\n")
     bins = {(l.split("\t")[1], l.split("\t")[2]): l.split("\t") for l in lines if l.startswith("bin\t")}

@@ -68,7 +68,7 @@ choice!(CanvasBorder { DropShadow = "dropShadow", Line = "line", None = "none" }
 choice!(UiScale { Auto = "auto", P75 = "75", P80 = "80", P85 = "85", P90 = "90", P95 = "95", P100 = "100", P105 = "105", P110 = "110", P115 = "115", P120 = "120", P125 = "125", P150 = "150", P175 = "175", P200 = "200", P250 = "250", P300 = "300" } default Auto);
 choice!(
     /// Graphics backend of the desktop app's window and GPU canvas (applies at next launch).
-    /// `auto` lets PhotoCraft pick (DX12 for Intel adapters on Windows); `cpu` composites on the
+    /// `auto` lets ADD Photo pick (DX12 for Intel adapters on Windows); `cpu` composites on the
     /// CPU and draws the window with a software adapter where the platform has one. A start that
     /// crashes inside the graphics driver moves this to the next safer choice.
     GpuBackend { Auto = "auto", Vulkan = "vulkan", Dx12 = "dx12", Metal = "metal", Gl = "gl", Cpu = "cpu" } default Auto
@@ -80,9 +80,9 @@ choice!(
 );
 choice!(
     /// Linux display server of the desktop app's window (applies at next launch). `x11` runs
-    /// PhotoCraft through XWayland on a Wayland session, where native file drag and drop works
+    /// ADD Photo through XWayland on a Wayland session, where native file drag and drop works
     /// (winit 0.30 has none on Wayland, issue #386); fractional scaling may then look softer.
-    /// It needs an X server (`DISPLAY`); without one PhotoCraft starts as `auto`. Other
+    /// It needs an X server (`DISPLAY`); without one ADD Photo starts as `auto`. Other
     /// platforms ignore it.
     LinuxDisplayServer { Auto = "auto", X11 = "x11" } default Auto
 );
@@ -382,13 +382,13 @@ pub struct Interface {
     /// Move tool drags show only the layer's outline and an arrow, leaving its pixels in place
     /// until release. Off (the default), the pixels follow the pointer live inside the outline.
     pub show_bounding_box_when_dragging_layer: bool,
-    /// Windows and Linux: use the system's title bar and window buttons instead of PhotoCraft's
+    /// Windows and Linux: use the system's title bar and window buttons instead of ADD Photo's
     /// own one-row title bar (tiling window managers, desktops that draw their own decorations;
     /// #1271, #1316). The integrated title bar remains the default on Linux and Windows;
     /// the system frame is opt-in. Read when the app starts. macOS always uses the system's.
     pub system_title_bar: bool,
     /// Show the active document's file name in the title bar and the OS window title. The tabs
-    /// already name the file, so this can be turned off for a plain "PhotoCraft" title (#5037).
+    /// already name the file, so this can be turned off for a plain "ADD Photo" title (#5037).
     /// The unsaved-changes mark stays either way.
     pub show_file_name_in_title: bool,
     /// Notices (the lower-right cards) hide themselves after
@@ -559,9 +559,9 @@ impl Default for Tools {
 }
 
 /// Preferences › Tools › Pressure Curve, ready to evaluate: the same monotone cubic every brush
-/// dynamic uses for its own control ([`photocraft_paint::ResponseCurve`]), sanitised the same way,
+/// dynamic uses for its own control ([`add_photo_paint::ResponseCurve`]), sanitised the same way,
 /// since a whole-section update or a hand-edited preferences file can store anything.
-pub use photocraft_paint::ResponseCurve as PressureCurve;
+pub use add_photo_paint::ResponseCurve as PressureCurve;
 
 mod cmds;
 mod customize;
@@ -691,7 +691,7 @@ impl Default for FileHandling {
             ask_before_saving_layered_tiff: true,
             maximize_psd_compatibility: Ask::Always,
             pcraft_full_composite: false,
-            rasterize_svg_groups_deeper_than: photocraft_doc::MAX_GROUP_DEPTH as u32,
+            rasterize_svg_groups_deeper_than: add_photo_doc::MAX_GROUP_DEPTH as u32,
             recent_file_count: 20,
             recent_files: Vec::new(),
             lut_folder: String::new(),
@@ -775,7 +775,7 @@ fn effect_cache_budget_bytes_for(stored: u32, small: bool) -> u64 {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Performance {
-    /// Memory PhotoCraft may use, in MB: bounds each document's pixels plus its History (the
+    /// Memory ADD Photo may use, in MB: bounds each document's pixels plus its History (the
     /// oldest states are dropped beyond it), and the result of one transform.
     pub memory_usage_mb: u32,
     /// Percent of physical RAM for the complete process; None preserves the legacy MB limit.
@@ -799,7 +799,7 @@ pub struct Performance {
     pub gpu_backend: GpuBackend,
     /// Which graphics adapter the window and canvas use on a machine with several (applies at
     /// next launch): part of the adapter's name, matched case-insensitively ("nvidia", "arc"). Empty
-    /// is automatic. `PHOTOCRAFT_GPU_ADAPTER` overrides it for one launch. If nothing matches or the
+    /// is automatic. `ADD_PHOTO_GPU_ADAPTER` overrides it for one launch. If nothing matches or the
     /// match can't present to the window, startup falls back to automatic and says so.
     pub gpu_adapter: String,
     /// Live previews of large documents (adjustment and filter dialogs, an adjustment layer's
@@ -846,14 +846,14 @@ impl Performance {
     /// is spilling, since tiles only History holds go to disk instead; otherwise
     /// [`Self::history_budget_bytes`].
     pub fn history_cap_bytes(&self) -> usize {
-        if photocraft_raster::spill::enabled() { 0 } else { self.history_budget_bytes() }
+        if add_photo_raster::spill::enabled() { 0 } else { self.history_budget_bytes() }
     }
 
     /// Pixel bytes kept in memory before tiles move to the scratch disk: half of Memory Usage
-    /// (the rest is for the GPU canvas, caches and the app). `PHOTOCRAFT_TILE_BUDGET_MB`
+    /// (the rest is for the GPU canvas, caches and the app). `ADD_PHOTO_TILE_BUDGET_MB`
     /// overrides it (tests, stress runs).
     pub fn tile_budget_bytes(&self) -> usize {
-        let bytes = std::env::var("PHOTOCRAFT_TILE_BUDGET_MB")
+        let bytes = std::env::var("ADD_PHOTO_TILE_BUDGET_MB")
             .ok()
             .and_then(|v| v.trim().parse::<u64>().ok())
             .map(|mb| mb.saturating_mul(1 << 20))
@@ -1215,11 +1215,11 @@ impl RawSharpen {
 
 impl RawDemosaic {
     /// The developer's method.
-    pub fn method(self) -> photocraft_io::raw::Demosaic {
+    pub fn method(self) -> add_photo_io::raw::Demosaic {
         match self {
-            RawDemosaic::Ahd => photocraft_io::raw::Demosaic::Ahd,
-            RawDemosaic::Mhc => photocraft_io::raw::Demosaic::Mhc,
-            RawDemosaic::Bilinear => photocraft_io::raw::Demosaic::Bilinear,
+            RawDemosaic::Ahd => add_photo_io::raw::Demosaic::Ahd,
+            RawDemosaic::Mhc => add_photo_io::raw::Demosaic::Mhc,
+            RawDemosaic::Bilinear => add_photo_io::raw::Demosaic::Bilinear,
         }
     }
 }
@@ -1243,7 +1243,7 @@ impl Default for RawDefaults {
 /// Before the agents switch, a Control Port other than 0 started the control server by itself.
 /// A saved `integrations` section like that keeps its connection: the port now means "on, at this
 /// port". Every reader of the saved section applies this (the app, its launch read, and
-/// `photocraft-cli mcp`), so they agree.
+/// `add-photo-cli mcp`), so they agree.
 pub fn migrate_integrations(section: &mut Value) {
     if let Some(integrations) = section.as_object_mut()
         && !integrations.contains_key("connectAgents")
@@ -1255,25 +1255,25 @@ pub fn migrate_integrations(section: &mut Value) {
 
 /// A saved `integrations` section read as the app's preference load reads it: migrated, and
 /// leniently (a value of the wrong type keeps its default, the rest still loads). The desktop
-/// app's launch read and `photocraft-cli mcp` use it, so a bad value can't reset, say, When
-/// PhotoCraft Is Closed for them alone.
+/// app's launch read and `add-photo-cli mcp` use it, so a bad value can't reset, say, When
+/// ADD Photo Is Closed for them alone.
 pub fn read_integrations_section(mut section: Value) -> Integrations {
     migrate_integrations(&mut section);
     read_section(section)
 }
 
 /// Preferences › Agents: the framework's agent settings, saved flat in the `integrations` section
-/// (`allowAgentControl`, `controlPort`, `readRoot`, `writeRoot`, `whenAppClosed`), and PhotoCraft's
-/// consent from before the ArtCraft Launcher's switch.
+/// (`allowAgentControl`, `controlPort`, `readRoot`, `writeRoot`, `whenAppClosed`), and ADD Photo's
+/// consent from before the ADD Launcher's switch.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Integrations {
     #[serde(flatten)]
     pub agents: AgentSettings,
     /// Without the suite's `AI-MCP` flag, agents may connect: the desktop app serves the control
-    /// protocol on loopback for `photocraft-cli mcp` without `--control`, and starts or stops it at
+    /// protocol on loopback for `add-photo-cli mcp` without `--control`, and starts or stops it at
     /// once when this changes (off by default; launch flags still win). Set from a saved Control
-    /// Port ([`migrate_integrations`]); not in the dialog. With the flag the ArtCraft Launcher's
+    /// Port ([`migrate_integrations`]); not in the dialog. With the flag the ADD Launcher's
     /// switch decides instead.
     pub connect_agents: bool,
 }
@@ -1622,7 +1622,7 @@ pub struct Preferences {
     /// The framework's workspace set (the saved workspaces, the one in use, the lock). JSON owned
     /// by the shell.
     pub workspace_set: Value,
-    /// PhotoCraft's own state kept with each saved workspace, by workspace name. JSON owned by the
+    /// ADD Photo's own state kept with each saved workspace, by workspace name. JSON owned by the
     /// shell.
     pub workspace_extras: BTreeMap<String, Value>,
     /// The live panel layout (dock group heights, order, collapsed groups, open panels), saved
@@ -1878,7 +1878,7 @@ impl Session {
     pub fn apply_prefs(&mut self) {
         self.scratch_runtime.get_or_insert_with(crate::scratch::Runtime::default);
         crate::scratch::configure(self.prefs());
-        self.scratch_epoch = photocraft_raster::spill::epoch();
+        self.scratch_epoch = add_photo_raster::spill::epoch();
         let n = self.prefs().performance.history_states.max(1) as usize;
         let bytes = self.prefs().performance.history_cap_bytes();
         let budget = self.prefs().performance.effect_cache_budget_bytes();
@@ -1893,9 +1893,9 @@ impl Session {
                 st.trim_history();
             }
         }
-        photocraft_compose::set_effect_cache_budget(budget);
+        add_photo_compose::set_effect_cache_budget(budget);
         // Without waiting for the system font scan: this runs on the UI thread at launch.
-        photocraft_text::set_shared_missing_glyph_protection(self.prefs().type_.missing_glyph_protection());
+        add_photo_text::set_shared_missing_glyph_protection(self.prefs().type_.missing_glyph_protection());
         for applied in &crate::registry::hooks().prefs_applied {
             applied(self);
         }
@@ -1906,7 +1906,7 @@ impl Session {
     /// History again bounds the pixel memory it holds, as with no scratch disk. Runs before
     /// every command; a single atomic load when nothing changed.
     pub(crate) fn sync_scratch_state(&mut self) {
-        let epoch = photocraft_raster::spill::epoch();
+        let epoch = add_photo_raster::spill::epoch();
         if self.scratch_epoch == epoch {
             return;
         }

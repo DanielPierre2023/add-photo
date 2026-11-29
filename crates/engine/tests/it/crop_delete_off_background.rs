@@ -2,11 +2,11 @@
 //! Photoshop does: it keeps the pixels past the canvas, and an extension is transparent on every
 //! layer. Delete on keeps the Background, and Image › Reveal All is unchanged (#10867).
 
+use add_photo_engine::actions_cmds::ActionsExt;
+use add_photo_engine::actions_cmds::{Action, ActionList, ActionStep, ActionsFile};
+use add_photo_engine::{EngineError, Session, atn_cmds};
+use add_photo_geom::Rect;
 use craft_psd::{atn, descriptor::Value as D};
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::actions_cmds::{Action, ActionList, ActionStep, ActionsFile};
-use photocraft_engine::{EngineError, Session, atn_cmds};
-use photocraft_geom::Rect;
 use serde_json::{Value, json};
 
 const MAGENTA: [f32; 4] = [1.0, 0.0, 1.0, 1.0];
@@ -26,7 +26,7 @@ fn doc() -> Session {
     s
 }
 
-fn d(s: &Session) -> &photocraft_doc::Document {
+fn d(s: &Session) -> &add_photo_doc::Document {
     &s.active().unwrap().doc
 }
 
@@ -38,7 +38,7 @@ fn past(s: &Session) -> usize {
     s.active().unwrap().history.past_len()
 }
 
-fn bottom(s: &Session) -> &photocraft_doc::Layer {
+fn bottom(s: &Session) -> &add_photo_doc::Layer {
     &d(s).layers[0]
 }
 

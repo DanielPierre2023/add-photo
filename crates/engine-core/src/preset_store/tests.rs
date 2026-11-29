@@ -192,13 +192,13 @@ fn corrupt_and_oversized_files_are_skipped_with_a_warning() {
     be.write(&tip_file(&h), b"PCTIP1\x10garbage").unwrap();
     let (mut t, w) = session(&dir);
     assert_eq!(w.len(), 2, "{w:?}");
-    assert!(photocraft_paint::presets::find(&t.tools.presets, "Good").is_some());
+    assert!(add_photo_paint::presets::find(&t.tools.presets, "Good").is_some());
     // Full tips load when a brush is used (#1843): the broken one fails then, not at start.
-    assert!(photocraft_paint::presets::find(&t.tools.presets, "Lost").is_some());
-    let mut lost = photocraft_paint::presets::find(&t.tools.presets, "Lost").unwrap().brush.clone();
+    assert!(add_photo_paint::presets::find(&t.tools.presets, "Lost").is_some());
+    let mut lost = add_photo_paint::presets::find(&t.tools.presets, "Lost").unwrap().brush.clone();
     let e = t.load_brush_tips(&mut lost).unwrap_err();
     assert!(e.contains(&h), "{e}");
-    let mut good = photocraft_paint::presets::find(&t.tools.presets, "Good").unwrap().brush.clone();
+    let mut good = add_photo_paint::presets::find(&t.tools.presets, "Good").unwrap().brush.clone();
     t.load_brush_tips(&mut good).unwrap();
     // The broken files are left alone for the user (never deleted by a sync).
     std::sync::Arc::make_mut(&mut *t.tools.presets).push(sampled("Another", "Fine", tip8(8, 8, 3)));
@@ -229,7 +229,7 @@ fn backends_refuse_paths_outside_the_store() {
     assert_ne!(group_file_name("a/b"), group_file_name("a_b"));
 }
 
-/// `cargo test --release -p photocraft-engine --lib preset_store::tests::bench_load_500 -- --ignored --nocapture`
+/// `cargo test --release -p add-photo-engine --lib preset_store::tests::bench_load_500 -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn bench_load_500_sampled_presets() {
@@ -294,7 +294,7 @@ fn a_store_without_previews_makes_them_once_and_then_loads_lazily() {
     let mut s = crate::session();
     let w = s.attach_preset_store(open(Box::new(mem.clone())));
     assert!(w.is_empty(), "{w:?}");
-    let a = photocraft_paint::presets::find(&s.tools.presets, "Old A").unwrap().clone();
+    let a = add_photo_paint::presets::find(&s.tools.presets, "Old A").unwrap().clone();
     assert!(matches!(&*a.brush.tip, TipShape::Stored(r) if (r.width, r.height) == (300, 200) && !r.is_loaded()));
     assert!(matches!(&a.brush.texture.pattern, Pattern::Stored(r) if r.key == hashes[1]));
     // Attaching rewrote the group with sizes and previews.
@@ -307,7 +307,7 @@ fn a_store_without_previews_makes_them_once_and_then_loads_lazily() {
     assert!(t.attach_preset_store(open(Box::new(mem.clone()))).is_empty());
     assert_eq!(mem.list().unwrap(), files);
     assert_eq!(user(&t), user(&s));
-    let mut old_a = photocraft_paint::presets::find(&t.tools.presets, "Old A").unwrap().brush.clone();
+    let mut old_a = add_photo_paint::presets::find(&t.tools.presets, "Old A").unwrap().brush.clone();
     t.load_brush_tips(&mut old_a).unwrap();
     assert_eq!(old_a.tip.bitmap(), Some(&tips[0]));
     assert_eq!(old_a.texture.pattern.bitmap(), Some(&tips[1]));
@@ -333,9 +333,9 @@ fn imported_abr_folders_persist_and_old_stores_load_flat() {
     let dir = TempDir::new("abr-folders");
     let (mut s, _) = session(&dir);
     let abr = abr_with_folders(&[("Loose", &[]), ("Pen", &["Inks"]), ("Nib", &["Inks", "Fine"]), ("Kit Chalk", &["Dry"])]);
-    let r = s.execute("brush.presets.importAbr", json!({"data": photocraft_paint::tile::b64_encode(&abr), "group": "Kit"})).unwrap();
+    let r = s.execute("brush.presets.importAbr", json!({"data": add_photo_paint::tile::b64_encode(&abr), "group": "Kit"})).unwrap();
     assert_eq!((r["count"].as_u64(), r["folders"].as_u64()), (Some(4), Some(3)));
-    let folder = |s: &Session, n: &str| photocraft_paint::presets::find(&s.tools.presets, n).unwrap().folder.join("/");
+    let folder = |s: &Session, n: &str| add_photo_paint::presets::find(&s.tools.presets, n).unwrap().folder.join("/");
     assert_eq!((folder(&s, "Loose"), folder(&s, "Nib"), folder(&s, "Kit Chalk")), ("".into(), "Inks/Fine".into(), "Dry".into()));
     // One group file still holds the whole imported set, folders included.
     let groups: Vec<String> = dir.files().into_iter().filter(|f| f.ends_with(".pcbrushes")).collect();
@@ -360,7 +360,7 @@ fn imported_abr_folders_persist_and_old_stores_load_flat() {
     let before = mem.read(&file, MAX_GROUP_BYTES).unwrap();
     let mut o = crate::session();
     assert!(o.attach_preset_store(open(Box::new(mem.clone()))).is_empty());
-    let p = photocraft_paint::presets::find(&o.tools.presets, "Plain").unwrap();
+    let p = add_photo_paint::presets::find(&o.tools.presets, "Plain").unwrap();
     assert!(p.group == "Old" && p.folder.is_empty());
     assert_eq!(mem.read(&file, MAX_GROUP_BYTES).unwrap(), before);
     // A hand-edited folder path is bounded.
@@ -371,8 +371,8 @@ fn imported_abr_folders_persist_and_old_stores_load_flat() {
     mem.write(&group_file_name("Deep"), &serde_json::to_vec(&deep).unwrap()).unwrap();
     let mut d = crate::session();
     d.attach_preset_store(open(Box::new(mem.clone())));
-    assert_eq!(photocraft_paint::presets::find(&d.tools.presets, "Deep").unwrap().folder.len(), crate::brush_preset_cmds::MAX_FOLDER_DEPTH);
-    assert!(photocraft_paint::presets::find(&d.tools.presets, "Blank").unwrap().folder.is_empty());
+    assert_eq!(add_photo_paint::presets::find(&d.tools.presets, "Deep").unwrap().folder.len(), crate::brush_preset_cmds::MAX_FOLDER_DEPTH);
+    assert!(add_photo_paint::presets::find(&d.tools.presets, "Blank").unwrap().folder.is_empty());
 }
 
 /// Moving a group into another group's folder rewrites the target group's file and removes the
@@ -383,8 +383,8 @@ fn folders_moved_into_other_folders_persist() {
     let (mut s, _) = session(&dir);
     let set = abr_with_folders(&[("Kit Loose", &[]), ("Kit Pen", &["Inks"]), ("Kit Nib", &["Inks", "Fine"])]);
     let other = abr_with_folders(&[("Pack Chalk", &["Dry"])]);
-    s.execute("brush.presets.importAbr", json!({"data": photocraft_paint::tile::b64_encode(&set), "group": "Kit"})).unwrap();
-    s.execute("brush.presets.importAbr", json!({"data": photocraft_paint::tile::b64_encode(&other), "group": "Pack"})).unwrap();
+    s.execute("brush.presets.importAbr", json!({"data": add_photo_paint::tile::b64_encode(&set), "group": "Kit"})).unwrap();
+    s.execute("brush.presets.importAbr", json!({"data": add_photo_paint::tile::b64_encode(&other), "group": "Pack"})).unwrap();
     let group_files = |d: &TempDir| -> Vec<String> { d.files().into_iter().filter(|f| f.ends_with(".pcbrushes")).collect() };
     let mut both = vec![group_file_name("Kit"), group_file_name("Pack")];
     both.sort();
@@ -395,7 +395,7 @@ fn folders_moved_into_other_folders_persist() {
     assert!(w.is_empty(), "{w:?}");
     assert_eq!(user(&t), user(&s));
     let folder = |s: &Session, n: &str| {
-        let p = photocraft_paint::presets::find(&s.tools.presets, n).unwrap();
+        let p = add_photo_paint::presets::find(&s.tools.presets, n).unwrap();
         format!("{}:{}", p.group, p.folder.join("/"))
     };
     assert_eq!(folder(&t, "Pack Chalk"), "Kit:Inks/Pack/Dry");
@@ -411,7 +411,7 @@ fn folders_moved_into_other_folders_persist() {
 
 #[test]
 fn an_actions_file_that_failed_to_load_is_not_overwritten() {
-    // e.g. written by a newer PhotoCraft: skipped on load, so recording an action must not replace it.
+    // e.g. written by a newer ADD Photo: skipped on load, so recording an action must not replace it.
     let mem = MemBackend::default();
     let newer = br#"{"version":2,"actions":[{"name":"Keep","steps":[]}]}"#.to_vec();
     mem.files.lock().unwrap().insert(ACTIONS_FILE.into(), newer.clone());
@@ -424,7 +424,7 @@ fn an_actions_file_that_failed_to_load_is_not_overwritten() {
     assert!(!s.preset_store_mut().unwrap().take_warnings().is_empty());
 }
 
-// A PhotoCraft actions file that keyed calls and shortcuts by stored action id loads with names
+// An ADD Photo actions file that keyed calls and shortcuts by stored action id loads with names
 // only: the calls and the `actions.playById:<id>` keys move to the names loading gave the ids, and
 // the file is written back once without them.
 #[test]
@@ -460,7 +460,7 @@ fn large_patterns_load_on_use() {
     let (mut s, _) = session(&dir);
     s.execute("file.new", json!({"width": 300, "height": 200})).unwrap();
     crate::tests::fill_active(&mut s, None, "#ffffff");
-    crate::tests::fill_active(&mut s, Some(photocraft_geom::Rect::new(250, 150, 300, 200)), "#ff0000");
+    crate::tests::fill_active(&mut s, Some(add_photo_geom::Rect::new(250, 150, 300, 200)), "#ff0000");
     s.execute("edit.definePattern", json!({"name": "Big"})).unwrap();
     assert_eq!(dir.files().iter().filter(|f| f.ends_with(".preview.pat")).count(), 1);
 
@@ -494,7 +494,7 @@ fn large_patterns_load_on_use() {
     // Exporting the library writes full pixels too.
     let out = dir.0.join("export.pat");
     t.execute("pattern.export", json!({"path": out.to_string_lossy()})).unwrap();
-    let back = photocraft_io::pattern_map::read_pat(&std::fs::read(&out).unwrap()).unwrap();
+    let back = add_photo_io::pattern_map::read_pat(&std::fs::read(&out).unwrap()).unwrap();
     assert!(back.iter().any(|p| p.name == "Big" && p.width == 300));
     std::fs::remove_file(&out).unwrap();
 
@@ -553,7 +553,7 @@ fn patterns_survive_a_restart() {
     assert!((px[0] - 240.0 / 255.0).abs() < 0.01, "{px:?}");
     // So does the mode it was defined from: the `.pat` file names its pixels, and the index
     // (#13071) names the source, so a tool that cares about one still sees it after a restart.
-    assert_eq!(paper.source_mode, Some(photocraft_color::ColorMode::Rgb), "defined from an RGB document");
+    assert_eq!(paper.source_mode, Some(add_photo_color::ColorMode::Rgb), "defined from an RGB document");
 
     let before = std::fs::metadata(dir.0.join(&pattern_files(&dir)[0])).unwrap().modified().unwrap();
     t.execute("pattern.rename", json!({"pattern": "Grit", "name": "Toner"})).unwrap();
@@ -607,13 +607,13 @@ fn a_patterns_file_that_failed_to_load_is_not_overwritten() {
 
 /// A `.pat` of one 4×4 pattern with id `id`, filled with `rgba`.
 fn pat_bytes(id: &str, rgba: [f32; 4]) -> String {
-    use photocraft_geom::Rect;
-    use photocraft_raster::Surface;
-    let mut surface = Surface::new(photocraft_color::PixelFormat::RGBA8);
+    use add_photo_geom::Rect;
+    use add_photo_raster::Surface;
+    let mut surface = Surface::new(add_photo_color::PixelFormat::RGBA8);
     surface.fill_rect(Rect::new(0, 0, 4, 4), &rgba);
-    let mut p = photocraft_doc::Pattern::new("Same", surface, 4, 4);
+    let mut p = add_photo_doc::Pattern::new("Same", surface, 4, 4);
     p.id = id.into();
-    photocraft_paint::tile::b64_encode(&photocraft_io::pattern_map::write_pat(&[p]).unwrap())
+    add_photo_paint::tile::b64_encode(&add_photo_io::pattern_map::write_pat(&[p]).unwrap())
 }
 
 /// #9318 review: re-importing a pattern under the same id, name and size but with other pixels
@@ -698,11 +698,11 @@ fn an_imported_builtin_replacement_survives_a_restart() {
     s.execute("pattern.import", json!({"data": pat_bytes(&builtin, [0.9, 0.1, 0.4, 1.0])})).unwrap();
     s.sync_preset_store();
     let index: serde_json::Value = serde_json::from_slice(mem.files.lock().unwrap().get(PATTERNS_FILE).expect("written")).unwrap();
-    let saved: Vec<photocraft_doc::Pattern> = index["patterns"]
+    let saved: Vec<add_photo_doc::Pattern> = index["patterns"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|e| photocraft_io::pattern_map::read_pat(mem.files.lock().unwrap().get(e["file"].as_str().unwrap()).unwrap()).unwrap().remove(0))
+        .map(|e| add_photo_io::pattern_map::read_pat(mem.files.lock().unwrap().get(e["file"].as_str().unwrap()).unwrap()).unwrap().remove(0))
         .collect();
     assert_eq!(saved.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), [builtin.as_str()], "only the replaced built-in");
     let mut t = crate::session();
@@ -755,7 +755,7 @@ impl PresetBackend for MigrationFail {
 fn legacy_store() -> (MemBackend, Vec<u8>, String) {
     let mem = MemBackend::default();
     let id = "6f1c2c1e-0000-4000-8000-000000005176".to_string();
-    let bytes = photocraft_paint::tile::b64_decode(&pat_bytes(&id, [0.2, 0.6, 0.8, 1.0])).unwrap();
+    let bytes = add_photo_paint::tile::b64_decode(&pat_bytes(&id, [0.2, 0.6, 0.8, 1.0])).unwrap();
     mem.write(LEGACY_PATTERNS_FILE, &bytes).unwrap();
     (mem, bytes, id)
 }
@@ -827,17 +827,17 @@ fn malformed_authoritative_index_never_falls_back_to_stale_legacy() {
 fn migration_preserves_duplicate_names_but_refuses_duplicate_ids() {
     let (mem, _, id) = legacy_store();
     let bytes = mem.read(LEGACY_PATTERNS_FILE, MAX_PATTERNS_BYTES).unwrap();
-    let mut pats = photocraft_io::pattern_map::read_pat(&bytes).unwrap();
+    let mut pats = add_photo_io::pattern_map::read_pat(&bytes).unwrap();
     let mut other = pats[0].clone();
     other.id = "6f1c2c1e-0000-4000-8000-000000005177".into();
     pats.push(other);
-    mem.write(LEGACY_PATTERNS_FILE, &photocraft_io::pattern_map::write_pat(&pats).unwrap()).unwrap();
+    mem.write(LEGACY_PATTERNS_FILE, &add_photo_io::pattern_map::write_pat(&pats).unwrap()).unwrap();
     let opened = open(Box::new(mem.clone()));
     assert!(opened.warnings.is_empty());
     assert_eq!(opened.patterns.len(), 2);
     let mem = MemBackend::default();
     pats[1].id = id;
-    let old = photocraft_io::pattern_map::write_pat(&pats).unwrap();
+    let old = add_photo_io::pattern_map::write_pat(&pats).unwrap();
     mem.write(LEGACY_PATTERNS_FILE, &old).unwrap();
     let opened = open(Box::new(mem.clone()));
     assert!(!opened.warnings.is_empty());

@@ -29,7 +29,7 @@ fn profiles(s: &mut Session, format: &str, extra: Value) -> Vec<(String, Option<
         .map(|f| {
             let path = f.as_str().unwrap();
             let bytes = std::fs::read(path).unwrap();
-            let doc = photocraft_io::import(path, &bytes).unwrap().document;
+            let doc = add_photo_io::import(path, &bytes).unwrap().document;
             let space = doc.icc_profile.map(|icc| String::from_utf8_lossy(icc.get(16..20).unwrap()).trim().to_string());
             (format!("{:?}", doc.mode), space)
         })
@@ -71,7 +71,7 @@ fn on_embeds_the_documents_profile() {
     let dir = tempfile::tempdir().unwrap();
     let r = s.execute("file.export.layersToFiles", json!({"dir": dir.path().to_string_lossy(), "format": "jpg", "iccProfile": true})).unwrap();
     let path = r["files"][0].as_str().unwrap();
-    let embedded = photocraft_io::import(path, &std::fs::read(path).unwrap()).unwrap().document.icc_profile;
+    let embedded = add_photo_io::import(path, &std::fs::read(path).unwrap()).unwrap().document.icc_profile;
     assert_eq!(embedded.as_deref(), Some(&*own));
 }
 
@@ -130,9 +130,9 @@ fn pixels(s: &mut Session, format: &str, extra: Value) -> Vec<(Vec<[f32; 4]>, bo
         .iter()
         .map(|f| {
             let path = f.as_str().unwrap();
-            let doc = photocraft_io::import(path, &std::fs::read(path).unwrap()).unwrap().document;
+            let doc = add_photo_io::import(path, &std::fs::read(path).unwrap()).unwrap().document;
             let icc = doc.icc_profile.is_some();
-            (photocraft_compose::flatten(&doc).px.to_vec(), icc)
+            (add_photo_compose::flatten(&doc).px.to_vec(), icc)
         })
         .collect()
 }

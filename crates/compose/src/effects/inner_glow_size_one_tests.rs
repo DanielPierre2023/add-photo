@@ -1,7 +1,7 @@
 use super::{Contour, Effect, FxPaint, Glow, GlowSource, GlowTechnique};
-use photocraft_color::{BlendMode, Color, ColorMode, SampleType};
-use photocraft_doc::{Document, FxCommon, Layer};
-use photocraft_geom::{Rect, Size};
+use add_photo_color::{BlendMode, Color, ColorMode, SampleType};
+use add_photo_doc::{Document, FxCommon, Layer};
+use add_photo_geom::{Rect, Size};
 
 fn inner_glow(size: f32) -> Glow {
     Glow {

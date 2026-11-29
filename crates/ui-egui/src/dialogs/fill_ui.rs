@@ -4,22 +4,22 @@
 //! White) with the content's own options, then Blending: Mode, Opacity and Preserve
 //! Transparency. OK remembers the choices in the saved tier.
 
+use add_photo_color::BlendMode;
 use craft::ui::contract::Bind;
 use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind, ParamResult};
 use craft::ui::runtime::env::Label;
 use craft::ui::runtime::memory::{MemoryStage, SaveKey, set_saved_value};
-use photocraft_color::BlendMode;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 use crate::dialogs::blend_options::{blending_params, blending_rows, forced_preserve_transparency, opening_fields, remember_blending};
 use crate::dialogs::params::{captured, open_param};
 
 /// The command of the dialog, which is also its dialog key.
 pub const COMMAND: &str = "edit.fill";
-const REMEMBER: &str = "photocraft.dialog.edit.fill";
-const REMEMBER_INKS: &str = "photocraft.dialog.edit.fill.inks";
+const REMEMBER: &str = "add_photo.dialog.edit.fill";
+const REMEMBER_INKS: &str = "add_photo.dialog.edit.fill.inks";
 
 /// The Contents menu: (param, label), in Photoshop's order. Color reads without an ellipsis: choosing it opens nothing.
 pub const CONTENTS: [(&str, &str); 9] = [
@@ -41,7 +41,7 @@ pub(crate) fn hex(c: [f32; 3]) -> String {
 }
 
 /// The dialog's rows, with the Preserve Transparency the target forces.
-fn rows(app: &PhotocraftApp, foreground: [f32; 3], first_pattern: Option<String>, preserve: Option<bool>) -> Vec<Param> {
+fn rows(app: &AddPhotoApp, foreground: [f32; 3], first_pattern: Option<String>, preserve: Option<bool>) -> Vec<Param> {
     let contents = CONTENTS.iter().map(|(k, l)| (k.to_string(), Label::from(tl!(l)))).collect();
     let mut rows = vec![
         Param::new("contents", tl!("Contents:"), ParamKind::choice(contents, Some("foreground".into()))),
@@ -71,7 +71,7 @@ fn defaults(foreground: [f32; 3], first_pattern: Option<String>, inks: Option<[f
 }
 
 /// Open Fill with the current editing target captured, so live UI changes cannot redirect confirmation.
-pub fn open(app: &mut PhotocraftApp) -> DialogId {
+pub fn open(app: &mut AddPhotoApp) -> DialogId {
     let target = app.with_mask_target(COMMAND, json!({}));
     let target = target.get("target").cloned().unwrap_or_else(|| crate::canvas::paint_target(app));
     // Alpha and Quick Mask belong to the document, independently of its active layer.
@@ -142,7 +142,7 @@ pub(crate) fn owns(key: &str) -> bool {
 }
 
 /// OK is held until the document and layer are the ones the dialog opened on.
-pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+pub(crate) fn check(app: &mut AddPhotoApp, result: &ParamResult) -> Result<(), Label> {
     let captured = &captured(app, &result.key);
     let st = app.session.active().ok_or_else(|| Label::from(tl!("The document is closed")))?;
     if captured.get("document").and_then(Value::as_u64) != Some(st.doc.id.0) || captured.get("layer").is_some_and(|layer| layer != &json!(st.active_layer)) {
@@ -152,7 +152,7 @@ pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(),
 }
 
 /// Fill with the confirmed choices; they are remembered only when the fill succeeded.
-pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut AddPhotoApp, ctx: &egui::Context, result: ParamResult) {
     let captured = captured(app, &result.key);
     match app.run(COMMAND, params(&result.fields, &captured)) {
         Ok(_) => {

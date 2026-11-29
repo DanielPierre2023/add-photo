@@ -95,7 +95,7 @@ pub struct PresetState {
     #[plain_data(assume = "craft-color-ui swatch groups: plain values and strings")]
     pub swatches: Vec<swatches::SwatchGroup>,
     /// The user contour library of the Layer Style dialog (`layer.layerStyle.contours.*`).
-    pub contours: Vec<photocraft_doc::Contour>,
+    pub contours: Vec<add_photo_doc::Contour>,
 }
 
 impl Default for PresetState {

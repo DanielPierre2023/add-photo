@@ -1,5 +1,6 @@
 //! The Retouch options bar's toning family: Dodge and Burn, Sponge, Blur, Sharpen and Smudge, Color Replacement.
 
+use add_photo_color::BlendMode;
 use craft::behavior::{IconId, NumberCodec};
 use craft::ui::buttons::ToggleButton;
 use craft::ui::choice::{Checkbox, Segmented};
@@ -9,10 +10,9 @@ use craft::ui::form::Field;
 use craft::ui::primitives::IconSpec;
 use craft::ui::runtime::env::Env;
 use craft::ui::text::{NumberField, NumberValue, RangeAlert};
-use photocraft_color::BlendMode;
 
 use super::heal::{check, choose, string_entries};
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 use crate::option_cells::number;
 use crate::state::Tool;
 
@@ -33,7 +33,7 @@ fn smudge_modes() -> Vec<Entry<BlendMode>> {
 }
 
 /// The options of Dodge and Burn.
-pub(super) fn dodge_burn(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn dodge_burn(ui: &mut egui::Ui, app: &mut AddPhotoApp) -> Option<RangeAlert> {
     let (tone_range, exposure, protect) = bind_tracked!(app.ui.tool_options => tone_range, exposure, protect_tones);
     let ranges = string_entries(&[("shadows", tl!("Shadows")), ("midtones", tl!("Midtones")), ("highlights", tl!("Highlights"))]);
     choose(ui, tl!("Range"), tone_range, &ranges, true, Some(tl!("Painting Mode")));
@@ -66,7 +66,7 @@ pub(super) fn dodge_burn(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<R
 }
 
 /// The options of Sponge.
-pub(super) fn sponge(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn sponge(ui: &mut egui::Ui, app: &mut AddPhotoApp) -> Option<RangeAlert> {
     let (sponge_mode, sponge_flow, vibrance) = bind_tracked!(app.ui.tool_options => sponge_mode, sponge_flow, vibrance);
     let modes = string_entries(&[("desaturate", tl!("Desaturate")), ("saturate", tl!("Saturate"))]);
     choose(ui, tl!("Mode"), sponge_mode, &modes, true, None);
@@ -98,7 +98,7 @@ impl NumberValue for SmudgeAngle {
     }
 }
 
-fn smudge_angle(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+fn smudge_angle(ui: &mut egui::Ui, app: &mut AddPhotoApp) -> Option<RangeAlert> {
     let before = (*app.session.tools.brush).clone();
     let mut brush = before.clone();
     let mut angle = SmudgeAngle(brush.angle);
@@ -129,7 +129,7 @@ fn smudge_angle(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert
 
 /// Smudge's pressure-for-size switch edits the active tool's own brush through
 /// the same command and gesture path as the current Background Eraser controls.
-fn smudge_pressure_size(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+fn smudge_pressure_size(ui: &mut egui::Ui, app: &mut AddPhotoApp) {
     let before = (*app.session.tools.brush).clone();
     let mut brush = before.clone();
     let pressure = ToggleButton::new(tl!("Always use pressure for size"), Bind::given(brush.pressure_size))
@@ -145,7 +145,7 @@ fn smudge_pressure_size(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
 }
 
 /// The options of Blur, Sharpen and Smudge.
-pub(super) fn blur_sharpen_smudge(ui: &mut egui::Ui, app: &mut PhotocraftApp, tool: Tool) -> Option<RangeAlert> {
+pub(super) fn blur_sharpen_smudge(ui: &mut egui::Ui, app: &mut AddPhotoApp, tool: Tool) -> Option<RangeAlert> {
     if tool == Tool::Smudge {
         choose(ui, tl!("Mode"), bind_tracked!(app.ui.tool_options => smudge_mode), &smudge_modes(), true, Some(tl!("Painting Mode")));
     }
@@ -174,7 +174,7 @@ pub(super) fn blur_sharpen_smudge(ui: &mut egui::Ui, app: &mut PhotocraftApp, to
 
 /// The brush Angle cell, as the Background Eraser's: whole degrees -180..180 over the tool's own
 /// brush (the shell swaps one in per tool), so it is the angle the Brush Settings panel shows.
-fn brush_angle(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+fn brush_angle(ui: &mut egui::Ui, app: &mut AddPhotoApp) -> Option<RangeAlert> {
     let before = (*app.session.tools.brush).clone();
     let mut brush = before.clone();
     let out = number(tl!("Angle"), Bind::bound(&mut brush.angle), -180.0..=180.0)
@@ -190,7 +190,7 @@ fn brush_angle(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert>
 }
 
 /// The options of Color Replacement.
-pub(super) fn color_replacement(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn color_replacement(ui: &mut egui::Ui, app: &mut AddPhotoApp) -> Option<RangeAlert> {
     let modes = string_entries(&[("hue", tl!("Hue")), ("saturation", tl!("Saturation")), ("color", tl!("Color")), ("luminosity", tl!("Luminosity"))]);
     choose(ui, tl!("Mode"), bind_tracked!(app.ui.tool_options => cr_mode), &modes, true, Some(tl!("Painting Mode")));
     Divider::vertical().show(ui);

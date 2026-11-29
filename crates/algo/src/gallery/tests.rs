@@ -1,6 +1,6 @@
 use super::*;
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_raster::{Interrupt, Surface};
+use add_photo_color::{ColorMode, PixelFormat, SampleType};
+use add_photo_raster::{Interrupt, Surface};
 
 mod reference;
 

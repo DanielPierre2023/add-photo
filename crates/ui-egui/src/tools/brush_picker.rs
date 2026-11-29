@@ -7,6 +7,8 @@
 
 use std::sync::Arc;
 
+use add_photo_engine::BrushSettings;
+use add_photo_engine::paint::{BrushPreset, MAX_BRUSH_SIZE, TipShape};
 use craft::behavior::EditEvents;
 use craft::draw::ui::brush_presets::{
     BrushCardPart, BrushCardParts, BrushPick, BrushPickerSettings, BrushPickerState, BrushPickerValues, BrushPresetPicker, BrushPresetPickerOutput, GearSection,
@@ -17,11 +19,9 @@ use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, MemoProps, MemoView, Outbox, Props as _, SaveKey, Show as _, TooltipSpec, Tracked, bind_tracked, tooltip};
 use craft::ui::patterns::presets::PresetSource;
 use craft::ui::runtime::env::Env;
-use photocraft_engine::BrushSettings;
-use photocraft_engine::paint::{BrushPreset, MAX_BRUSH_SIZE, TipShape};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::AddPhotoApp;
 use crate::brush_panel::brushes::{BrushKey, brush_source, current_key, run_picks, tip_paint};
 use crate::brush_panel::commit_keyed;
 use crate::state::Tool;
@@ -71,7 +71,7 @@ impl<'a> PickerInput<'a> {
             .max_diameter(f64::from(MAX_BRUSH_SIZE))
             .import()
             .gear_rows(gear_rows)
-            .resizable(SaveKey::new("photocraft.brush_picker"))
+            .resizable(SaveKey::new("add_photo.brush_picker"))
             .tip(tip_paint(self.tip, (self.face.hardness, self.face.angle, self.face.roundness)))
     }
 }
@@ -87,7 +87,7 @@ struct EraserRows {
 
 /// Sends each event of a head edit as a `tools.setBrush`; the events of one gesture share the coalesce key, so the
 /// gesture is one command.
-fn commit_edits<T>(app: &mut PhotocraftApp, events: &EditEvents<T>, set: impl Fn(&mut BrushSettings, &T)) {
+fn commit_edits<T>(app: &mut AddPhotoApp, events: &EditEvents<T>, set: impl Fn(&mut BrushSettings, &T)) {
     for event in events.iter() {
         let Some(value) = event.landed() else { continue };
         let before = (*app.session.tools.brush).clone();
@@ -100,7 +100,7 @@ fn commit_edits<T>(app: &mut PhotocraftApp, events: &EditEvents<T>, set: impl Fn
 
 /// Runs what the picker reported: the head's edits, Escape's revert, the saved view and the picks.
 /// `keys` are every row's key in list order (a reorder pick is placed by them).
-pub(crate) fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, keys: &[BrushKey], out: BrushPresetPickerOutput<BrushKey>) {
+pub(crate) fn apply(app: &mut AddPhotoApp, ctx: &egui::Context, keys: &[BrushKey], out: BrushPresetPickerOutput<BrushKey>) {
     commit_edits(app, &out.diameter, |b, v| b.size = *v as f32);
     commit_edits(app, &out.hardness, |b, v| b.hardness = *v as f32);
     commit_edits(app, &out.tip, |b, v| {
@@ -136,7 +136,7 @@ pub(crate) fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, keys: &[BrushK
 /// a picker closes it. The Background Eraser shows the compact form with its own rows under the head. A memoized view:
 /// it runs when the presets, the brush's tip or face, the current preset, the picker's state or the eraser's rows
 /// change, or when input reaches its popover.
-pub(crate) fn show_at(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+pub(crate) fn show_at(ui: &mut egui::Ui, app: &mut AddPhotoApp) {
     let Some(at) = app.ui.brush_picker else { return };
     if !crate::paint_mouse::has_brush_picker(app.ui.tool) {
         close(app);
@@ -234,7 +234,7 @@ struct FieldEvent(BrushPresetPickerOutput<BrushKey>, Vec<BrushKey>);
 /// The closed picker field of the options bar, which opens the popover. `enabled` is false for the Eraser in Block
 /// mode, which paints with no brush. A memoized view: it runs when the presets, the brush's tip or face, the current
 /// preset or the picker's state change, while its popover is open, or when input reaches it.
-pub(crate) fn show_field(ui: &mut egui::Ui, app: &mut PhotocraftApp, enabled: bool) {
+pub(crate) fn show_field(ui: &mut egui::Ui, app: &mut AddPhotoApp, enabled: bool) {
     let mut sent = Vec::new();
     let tools = &app.session.tools;
     let props = FieldProps {
@@ -270,29 +270,29 @@ fn field_view(props: &mut FieldProps<'_>, ui: &mut egui::Ui) {
 
 #[cfg(test)]
 /// Where the canvas picker is open, in screen points; `None` while it is closed.
-pub(crate) fn opened_at(app: &PhotocraftApp) -> Option<egui::Pos2> {
+pub(crate) fn opened_at(app: &AddPhotoApp) -> Option<egui::Pos2> {
     app.ui.brush_picker.map(|at| egui::pos2(at[0], at[1]))
 }
 
 /// Opens the canvas picker at `at`. The framework popover closes itself on an outside press and keeps its own opening
 /// baseline for Escape.
-pub(crate) fn open(app: &mut PhotocraftApp, at: [f32; 2]) {
+pub(crate) fn open(app: &mut AddPhotoApp, at: [f32; 2]) {
     app.ui.brush_picker = Some(at);
 }
 
 /// Closes the canvas picker.
-pub(crate) fn close(app: &mut PhotocraftApp) {
+pub(crate) fn close(app: &mut AddPhotoApp) {
     app.ui.brush_picker = None;
 }
 
-/// PhotoCraft's view before the user changes it: name and stroke shown, tip hidden, search bar on, scale 1.
+/// ADD Photo's view before the user changes it: name and stroke shown, tip hidden, search bar on, scale 1.
 fn default_settings() -> BrushPickerSettings {
     BrushPickerSettings::new(BrushCardParts::ALL.set(BrushCardPart::Tip, false), 1.0)
 }
 
-/// Restores the picker's remembered view at launch. A missing or malformed key keeps PhotoCraft's default; the
+/// Restores the picker's remembered view at launch. A missing or malformed key keeps ADD Photo's default; the
 /// framework clamps the scale and turns the parts on when none is.
-pub fn restore(app: &mut PhotocraftApp) {
+pub fn restore(app: &mut AddPhotoApp) {
     let mut saved = app.session.prefs().brush_picker.clone();
     crate::tool_memory::upgrade_picker_view(&mut saved);
     let mut merged = serde_json::to_value(default_settings()).unwrap_or(Value::Null);
@@ -306,7 +306,7 @@ pub fn restore(app: &mut PhotocraftApp) {
 }
 
 /// Remembers the picker's view in the preferences when it differs from what is stored.
-fn save(app: &mut PhotocraftApp, settings: &BrushPickerSettings) {
+fn save(app: &mut AddPhotoApp, settings: &BrushPickerSettings) {
     let Ok(now) = serde_json::to_value(settings) else { return };
     if app.session.prefs().brush_picker != now {
         app.session.prefs.edit(|p| p.brush_picker = now);
@@ -347,7 +347,7 @@ fn gear_rows(ui: &mut egui::Ui, section: GearSection) {
 }
 
 /// Shows the Brush Settings panel on its settings tab (what F5 does when it is hidden).
-pub fn open_settings(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn open_settings(app: &mut AddPhotoApp, ctx: &egui::Context) {
     if crate::panel_docking::is_shown(app, "brushSettings") {
         // The panel is already showing; there is no tab to switch.
         return;
@@ -359,7 +359,7 @@ pub fn open_settings(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// The options-bar button beside the brush field that shows and hides the Brush Settings panel (Photoshop's "Toggle
 /// the Brush Settings panel"). It runs Window › Brush Settings (F5).
-pub(crate) fn settings_toggle(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+pub(crate) fn settings_toggle(ui: &mut egui::Ui, app: &mut AddPhotoApp) {
     let mut toggled = Vec::new();
     let props = ToggleProps { shown: crate::panel_docking::is_shown(app, "brushSettings"), toggled: Outbox::new(&mut toggled) };
     let _ = MemoView::new("brush-settings-toggle", props, toggle_view).show(ui);

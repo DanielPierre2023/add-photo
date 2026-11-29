@@ -30,8 +30,8 @@
 //! transformed with it. A transformed patch may reach past the canvas edge (Photoshop lets the
 //! box go there): what lands outside is dropped.
 
-use photocraft_algo::content_aware::{FillOptions, color_amount, color_level, fill_with};
-use photocraft_algo::transform::{Homography, Interp};
+use add_photo_algo::content_aware::{FillOptions, color_amount, color_level, fill_with};
+use add_photo_algo::transform::{Homography, Interp};
 
 use super::patch::{coverage, offset, selection_area, target_layer};
 use super::{
@@ -709,7 +709,7 @@ fn shift(dx: f64, dy: f64) -> Homography {
 /// rounding the scaled offset doesn't shift it. Writes into `doc` (a copy) and returns the
 /// rectangle it changed.
 fn run_scaled(doc: &mut Document, sel: &Surface, plan: &Plan, p: &Value, scale: f64, ctx: &crate::jobs::JobCtx) -> Result<Rect> {
-    use photocraft_algo::resample::{Resample, resize_surface_in_canvas, scaled_rect};
+    use add_photo_algo::resample::{Resample, resize_surface_in_canvas, scaled_rect};
     let f = scale;
     if !(f > 0.0 && f < 1.0) {
         return Err(EngineError::Other("internal error: a coarse preview needs a scale below 1".into()));
@@ -735,13 +735,13 @@ fn run_scaled(doc: &mut Document, sel: &Surface, plan: &Plan, p: &Value, scale: 
     let small = resize_surface_in_canvas(&src, f, f, Resample::Bilinear, plan.canvas);
     // The selection is scaled in 32-bit float: in 8 bits a faint, sparse one (scattered 1/255
     // pixels) averages to 0 and the scaled solve would find nothing selected.
-    let sel_f32 = photocraft_color::PixelFormat { sample: photocraft_color::SampleType::F32, ..sel.format() };
+    let sel_f32 = add_photo_color::PixelFormat { sample: add_photo_color::SampleType::F32, ..sel.format() };
     let small_sel = resize_surface_in_canvas(&crop(sel, reach_rect).convert(sel_f32), f, f, Resample::Bilinear, plan.canvas);
     ctx.check()?;
     let canvas = scaled_rect(plan.canvas, f, f);
-    let size = photocraft_geom::Size { width: canvas.width(), height: canvas.height() };
+    let size = add_photo_geom::Size { width: canvas.width(), height: canvas.height() };
     let mut mini = Document::new("Content-Aware Move preview", size, doc.mode, doc.depth);
-    let layer = photocraft_doc::Layer::new("preview", LayerContent::Raster(small));
+    let layer = add_photo_doc::Layer::new("preview", LayerContent::Raster(small));
     let id = layer.id;
     mini.layers.push(layer);
 
@@ -812,7 +812,7 @@ mod tests {
             for y in b.y0..b.y1 {
                 for x in b.x0..b.x1 {
                     let v = ((x * 7 + y * 13) % 17) as f32 / 17.0;
-                    data.extend(photocraft_raster::from_rgba(&fmt, [v, 1.0 - v, 0.5, 1.0]));
+                    data.extend(add_photo_raster::from_rgba(&fmt, [v, 1.0 - v, 0.5, 1.0]));
                 }
             }
             surf.write_region(b, &data);
@@ -859,7 +859,7 @@ mod tests {
         // sample below half an 8-bit level, reproducing the loss without a 0.77 MP solve.
         let mut s = textured(600, 600);
         s.edit("faint selection", |doc, _| {
-            let mut sel = Surface::new(photocraft_color::PixelFormat::GRAY8);
+            let mut sel = Surface::new(add_photo_color::PixelFormat::GRAY8);
             let r = Rect::new(20, 20, 536, 536);
             // Two clusters at opposite corners: the bounds are what scale the preview, and the few
             // selected pixels keep the solve short.

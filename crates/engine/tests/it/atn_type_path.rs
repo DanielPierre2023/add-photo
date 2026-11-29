@@ -1,14 +1,14 @@
 //! Recorded Type > Create Work Path preserves its descriptor and uses native glyph outlines.
-use craft_psd::{
-    atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem},
-    descriptor::{Class, Descriptor, Id, ReferenceItem, UnicodeString, Value as D},
-};
-use photocraft_doc::{LayerContent, LayerId};
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::{
+use add_photo_doc::{LayerContent, LayerId};
+use add_photo_engine::actions_cmds::ActionsExt;
+use add_photo_engine::{
     Session,
     actions_cmds::{Action, ActionList, ActionStep, ActionsFile},
     atn_cmds::{export, import},
+};
+use craft_psd::{
+    atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem},
+    descriptor::{Class, Descriptor, Id, ReferenceItem, UnicodeString, Value as D},
 };
 use serde_json::{Value, json};
 
@@ -31,7 +31,7 @@ fn item(d: Descriptor) -> AtnItem {
 }
 
 /// Exercise the public byte importer rather than invoking the converter directly.
-fn load(item: AtnItem) -> photocraft_engine::atn_cmds::Imported {
+fn load(item: AtnItem) -> add_photo_engine::atn_cmds::Imported {
     let bytes = atn::write(&AtnFile {
         name: UnicodeString::new_nul("Paths"),
         actions: vec![AtnAction { name: UnicodeString::new_nul("Path"), items: vec![item], ..Default::default() }],

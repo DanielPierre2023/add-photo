@@ -1,20 +1,20 @@
 //! A scratch disk that fills up pauses spilling; History's byte limit applies again until it
 //! resumes, so undo states cannot pile up in memory unbounded meanwhile.
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer};
-use photocraft_engine::Session;
-use photocraft_geom::{Size, TileCoord};
-use photocraft_raster::spill;
+use add_photo_color::{ColorMode, PixelFormat, SampleType};
+use add_photo_doc::{Document, Layer};
+use add_photo_engine::Session;
+use add_photo_geom::{Size, TileCoord};
+use add_photo_raster::spill;
 use serde_json::json;
 
 #[test]
 fn paused_scratch_disk_restores_the_history_limit() {
-    photocraft_raster::spill::use_test_volume_space();
+    add_photo_raster::spill::use_test_volume_space();
     let _scratch = crate::lock(&crate::PROCESS);
-    let dir = std::env::temp_dir().join(format!("photocraft-engine-scratch-pause-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-photo-engine-scratch-pause-{}", std::process::id()));
     let mut session = Session::new();
     session.edit_prefs(|p| {
-        p.scratch_disks.disks = vec![photocraft_engine::prefs::ScratchDisk { path: dir.to_string_lossy().into(), enabled: true }];
+        p.scratch_disks.disks = vec![add_photo_engine::prefs::ScratchDisk { path: dir.to_string_lossy().into(), enabled: true }];
         p.performance.memory_usage_mb = 64;
     });
     assert!(spill::enabled());

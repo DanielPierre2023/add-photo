@@ -1,9 +1,9 @@
 //! Damaged or hostile bundles must fail cleanly, never panic.
 
 use crate::common;
+use add_photo_color::{ColorMode, SampleType};
+use add_photo_format::*;
 use common::*;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_format::*;
 use proptest::prelude::*;
 use std::io::Read;
 
@@ -163,7 +163,7 @@ fn too_new_version_rejected() {
 // In-tree-generated manifest mutations; no third-party files or user documents.
 #[test]
 fn newer_format_keeps_the_reported_prerelease_identity() {
-    let writer = "photocraft-format 0.23.1-nightly.20261121.17.1.g0123456789ab";
+    let writer = "add-photo-format 0.23.1-nightly.20261121.17.1.g0123456789ab";
     let bytes = rebuild(&sample(), |name, original| {
         Some(if name == "manifest.json" {
             let mut manifest: serde_json::Value = serde_json::from_slice(&original).unwrap();
@@ -210,7 +210,7 @@ fn same_format_damage_is_not_reclassified_from_its_prerelease_generator() {
     let bytes = rebuild(&sample(), |name, original| {
         Some(if name == "manifest.json" {
             let mut manifest: serde_json::Value = serde_json::from_slice(&original).unwrap();
-            manifest["generator"] = "photocraft-format 99.0.0-nightly.20990101.1.1.g0123456789ab".into();
+            manifest["generator"] = "add-photo-format 99.0.0-nightly.20990101.1.1.g0123456789ab".into();
             manifest["document"] = false.into();
             serde_json::to_vec(&manifest).unwrap()
         } else {
@@ -255,9 +255,9 @@ fn total_size_limit() {
 /// distinct bytes (#3315).
 #[test]
 fn many_references_to_one_tile_load_within_the_budget() {
-    let mut doc = photocraft_doc::Document::new("d", photocraft_doc::Size::new(256, 256), ColorMode::Rgb, SampleType::U8);
-    let mut l = photocraft_doc::Layer::raster("solid", doc.pixel_format());
-    l.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 256, 256), &[1.0, 0.0, 0.0, 1.0]);
+    let mut doc = add_photo_doc::Document::new("d", add_photo_doc::Size::new(256, 256), ColorMode::Rgb, SampleType::U8);
+    let mut l = add_photo_doc::Layer::raster("solid", doc.pixel_format());
+    l.surface_mut().unwrap().fill_rect(add_photo_geom::Rect::new(0, 0, 256, 256), &[1.0, 0.0, 0.0, 1.0]);
     doc.layers.push(l);
     let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
     let hostile = rebuild(&bytes, |name, data| {
@@ -437,7 +437,7 @@ fn deflated_zip_entries_are_readable() {
     assert_eq!(load_from_bytes(&out).unwrap(), rich_doc_ids_from(&b));
 }
 
-fn rich_doc_ids_from(b: &[u8]) -> photocraft_doc::Document {
+fn rich_doc_ids_from(b: &[u8]) -> add_photo_doc::Document {
     load_from_bytes(b).unwrap()
 }
 
@@ -579,8 +579,8 @@ fn declared_canvas_outside_the_budget_is_refused() {
     let edge = with_size(300_000, 300_000);
     let small = load_from_bytes(&sample()).unwrap();
     let big = load_from_bytes(&edge).unwrap();
-    assert_eq!(big.size, photocraft_geom::Size::new(300_000, 300_000));
-    let tiles = |d: &photocraft_doc::Document| d.layers.iter().filter_map(|l| l.surface()).map(|s| s.tile_count()).sum::<usize>();
+    assert_eq!(big.size, add_photo_geom::Size::new(300_000, 300_000));
+    let tiles = |d: &add_photo_doc::Document| d.layers.iter().filter_map(|l| l.surface()).map(|s| s.tile_count()).sum::<usize>();
     assert_eq!(tiles(&big), tiles(&small));
     // A caller may lower the budget.
     let opts = LoadOptions { max_canvas_pixels: 1 << 20, ..Default::default() };

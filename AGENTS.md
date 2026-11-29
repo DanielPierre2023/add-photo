@@ -63,12 +63,18 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## This repository
 <!-- craft-agents:end -->
 
-PhotoCraft is a native image editor in Rust (egui/eframe on wgpu; the web build is the same code compiled to WebAssembly). Product name: PhotoCraft; crates, binaries and ids stay lowercase (`photocraft-*`). Shared components are pinned from storytold/craft-libs by git revision.
+ADD Photo is a native image editor in Rust (egui/eframe on wgpu; the web build is the same code compiled to WebAssembly). Product name: ADD Photo; crates, binaries and ids stay lowercase (`add-photo-*`). ADD Photo is ADD Individual Solutions Ltd's fork of storytold/photocraft (NOTICE lists what changed); the repository is `DanielPierre2023/add-photo` and the bundle id `com.addindividualsolutions.add-photo`. Shared components are pinned by git revision from `DanielPierre2023/craft-libs` (a branch `add-pins-<rev>` = upstream's rev plus the commit that keeps version choices in `ADD/versions`); translations come from `DanielPierre2023/craft-i18n` at the commit in `craft-i18n.rev`.
+
+ADD's own rules for this fork:
+
+- CI and releases are `.github/workflows/build.yml` only (no storytold actions or secrets): the Windows x64 MSI and portable zip, the tests on Linux, and on `main` a GitHub Release when `[workspace.package] version` has no tag yet. Its jobs are the check for a pull request.
+- Links point at the fork (`crates/ui-egui/src/links.rs`); there is no ADD website or chat server yet. Windows installs go under `Programs\ADD\ADD Photo` (`packaging/windows/install-policy.wxi`).
+- `tools/add-sync/UPSTREAM_COMMIT` is the upstream commit this fork was last taken from.
 
 Layout, by layer (`cargo xtask layers` checks it; register new crates in `xtask/src/layers.rs`):
 
 - `crates/geom color raster`: L0, with the standalone L0 crates `ipp raw tablet` (no workspace dependencies). `doc`: L1. `ops paint algo text vector`: L2. `compose gpu format`: L3. `io plugins`: L4. `engine`: L5, the session and command registry. `ui-egui automation`: L6, the egui shell and MCP server. `testkit` and `oil-round-proof` are test helpers.
-- `apps/photocraft` (desktop), `apps/photocraft-cli` (headless CLI, MCP), `apps/photocraft-web`, `xtask/`.
+- `apps/add-photo` (desktop), `apps/add-photo-cli` (headless CLI, MCP), `apps/add-photo-web`, `xtask/`.
 - Every action is an engine command; ids match `crates/ui-egui/src/menu_catalog.rs`, which makes the menu item live. Panels dispatch command ids.
 
 Checks for the crates you changed:
@@ -80,16 +86,16 @@ cargo xtask layers
 cargo xtask panel-commands   # ui-egui
 cargo xtask wasm             # L0-L6
 cargo xtask parity           # new commands; commit docs/parity-checklist.md
-cargo test -p photocraft-engine --test panic_hunt -- --ignored   # command sweep
+cargo test -p add-photo-engine --test panic_hunt -- --ignored   # command sweep
 cargo xtask test-corpus      # psd, io, codecs, compose, gpu, text, format
 ```
 
 Conventions and paths:
 
 - `unsafe` is allowed only in `crates/tablet/src/macos.rs` and `windows.rs`; the workspace sets `unsafe_code = "forbid"`. The example plug-in in `examples/plugins/` is outside the workspace and uses `unsafe` for the WebAssembly host calls. Every new crate sets `[lints] workspace = true`.
-- Parity headless column ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): `cargo xtask parity` marks a catalog item `headless: yes` only when `photocraft_engine::commands::find` has its id, the registry `photocraft-cli` and the MCP server load. Panel toggles, workspaces and tool shortcuts that are live only in the desktop app are `no` (window). Other ids take a `no`/`partial` mark with a `window`, `os` or `engine-gap` reach from `HEADLESS` in `crates/ui-egui/src/menus/parity.rs`, or read `unknown`. Never write `yes` there; stale marks fail `headless_marks_are_current`.
+- Parity headless column ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): `cargo xtask parity` marks a catalog item `headless: yes` only when `add_photo_engine::commands::find` has its id, the registry `add-photo-cli` and the MCP server load. Panel toggles, workspaces and tool shortcuts that are live only in the desktop app are `no` (window). Other ids take a `no`/`partial` mark with a `window`, `os` or `engine-gap` reach from `HEADLESS` in `crates/ui-egui/src/menus/parity.rs`, or read `unknown`. Never write `yes` there; stale marks fail `headless_marks_are_current`.
 - Attribution file: `ATTRIBUTION.md`. Fonts come from storytold/craft-fonts through `CRAFT_FONTS_DIR` (`docs/development.md` > Fonts).
-- Test corpora: storytold/photocraft-corpus, fetched into `corpus/` by `cargo xtask corpus --all` at the pins in `xtask/src/corpus_pins.rs`. `cargo xtask test-corpus` runs each directory's fixed sample; `PHOTOCRAFT_FULL_SWEEP=1` runs every file (CI: samples on pull requests and main, every file nightly).
+- Test corpora: storytold/photocraft-corpus, fetched into `corpus/` by `cargo xtask corpus --all` at the pins in `xtask/src/corpus_pins.rs`. `cargo xtask test-corpus` runs each directory's fixed sample; `ADD_PHOTO_FULL_SWEEP=1` runs every file (CI: samples on pull requests and main, every file nightly).
 - Feature names are recorded in `docs/feature-names.md`.
 - Contributor credits: `docs/contributors.md`.
 - Dev log: `log/devlog.md` (local, gitignored). `plan/` is an optional local notebook.

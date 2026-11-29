@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-use photocraft_color::{PixelFormat, read_sample};
-use photocraft_geom::{Rect, TILE_SIZE, TileCoord};
-use photocraft_raster::{Surface, Tile};
+use add_photo_color::{PixelFormat, read_sample};
+use add_photo_geom::{Rect, TILE_SIZE, TileCoord};
+use add_photo_raster::{Surface, Tile};
 
 use crate::photo_util::par_map;
 

@@ -4,21 +4,21 @@
 use craft::color_ui::ui::{SampleSize, SampleSource};
 use serde_json::json;
 
-use super::PhotocraftApp;
+use super::AddPhotoApp;
 use crate::state::Tool;
 
 /// Native ink sample and its document-profile RGB stand-in, sharing the RGB sampler's box and source.
-pub(crate) fn native_color(app: &PhotocraftApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<([f32; 3], [f32; 4])> {
-    use photocraft_engine::sample_cmds::{SampleLayers, sample_cmyk_at};
+pub(crate) fn native_color(app: &AddPhotoApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<([f32; 3], [f32; 4])> {
+    use add_photo_engine::sample_cmds::{SampleLayers, sample_cmyk_at};
     let st = app.session.active()?;
     let inks = sample_cmyk_at(&st.doc, st.active_layer, at[0], at[1], size.pixels(), Some(f64::from(app.current_zoom())), SampleLayers::parse(source.id())?)?;
-    let space = photocraft_compose::cmyk_space(&st.doc);
-    let rgb = photocraft_color::convert::with_cmyk_space(space.as_ref(), || photocraft_color::convert::cmyk_to_rgb(inks));
+    let space = add_photo_compose::cmyk_space(&st.doc);
+    let rgb = add_photo_color::convert::with_cmyk_space(space.as_ref(), || add_photo_color::convert::cmyk_to_rgb(inks));
     Some((rgb.map(|v| v.clamp(0.0, 1.0)), inks))
 }
 
 /// Pixel picks retain inks; mask, alpha and Quick Mask picks remain grayscale.
-pub(crate) fn native_pick(app: &PhotocraftApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<([f32; 3], [f32; 4])> {
+pub(crate) fn native_pick(app: &AddPhotoApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<([f32; 3], [f32; 4])> {
     if eyedropper_mask_source(app, source).is_some() || super::paint_target(app) != json!("pixels") {
         return None;
     }
@@ -27,7 +27,7 @@ pub(crate) fn native_pick(app: &PhotocraftApp, at: [f64; 2], size: SampleSize, s
 
 /// The colour at document point `at` averaged over `size`, from the layers `source` names
 /// (`document.sampleColor`). `None` off the image or over transparency.
-pub fn sample_color(app: &mut PhotocraftApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
+pub fn sample_color(app: &mut AddPhotoApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
     let [x, y] = at;
     if !(x.is_finite() && y.is_finite()) {
         return None;
@@ -43,17 +43,17 @@ pub fn sample_color(app: &mut PhotocraftApp, at: [f64; 2], size: SampleSize, sou
 
 /// What the Eyedropper picks at document point `at`: the targeted raster mask's value when the mask
 /// source applies, else the colour (grey unless the paint target is pixels).
-pub fn pick(app: &mut PhotocraftApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
+pub fn pick(app: &mut AddPhotoApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
     if let Some((surface, canvas)) = eyedropper_mask_source(app, source) {
         return sample_layer_mask(surface, canvas, at, size.pixels());
     }
     sample_color(app, at, size, source)
-        .map(|rgb| if super::paint_target(app) == json!("pixels") { rgb } else { [photocraft_color::convert::rgb_to_gray(rgb); 3] })
+        .map(|rgb| if super::paint_target(app) == json!("pixels") { rgb } else { [add_photo_color::convert::rgb_to_gray(rgb); 3] })
 }
 
 /// What the Eyedropper tool (and a painting tool's ⌥-click) picks at document point `at`: its options
 /// bar's Sample Size and Sample (#1649).
-pub fn eyedropper_color(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<[f32; 3]> {
+pub fn eyedropper_color(app: &mut AddPhotoApp, at: [f64; 2]) -> Option<[f32; 3]> {
     let options = app.ui.tool_options.eyedropper;
     sample_color(app, at, options.size, options.source)
 }
@@ -61,14 +61,14 @@ pub fn eyedropper_color(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<[f32; 3
 /// The active document's composite colour at document point (x, y), averaged over the Eyedropper's
 /// Sample Size as Photoshop's dialog eyedroppers (Curves, Color Picker) do. `None` off the image or
 /// over transparency.
-pub fn composite_color(app: &mut PhotocraftApp, x: f64, y: f64) -> Option<[f32; 3]> {
+pub fn composite_color(app: &mut AddPhotoApp, x: f64, y: f64) -> Option<[f32; 3]> {
     let size = app.ui.tool_options.eyedropper.size;
     sample_color(app, [x, y], size, SampleSource::All)
 }
 
 /// Only the Eyedropper's Current Layer and Current & Below modes pick the targeted raster mask.
-fn eyedropper_mask_source(app: &PhotocraftApp, source: SampleSource) -> Option<(&photocraft_raster::Surface, photocraft_geom::Rect)> {
-    use photocraft_engine::{channel_cmds::ChannelTarget, mask_view_cmds};
+fn eyedropper_mask_source(app: &AddPhotoApp, source: SampleSource) -> Option<(&add_photo_raster::Surface, add_photo_geom::Rect)> {
+    use add_photo_engine::{channel_cmds::ChannelTarget, mask_view_cmds};
 
     if app.ui.tool != Tool::Eyedropper || app.ui.vector_mask_target || !matches!(source, SampleSource::Current | SampleSource::CurrentAndBelow) {
         return None;
@@ -84,8 +84,8 @@ fn eyedropper_mask_source(app: &PhotocraftApp, source: SampleSource) -> Option<(
 }
 
 /// Read the stored mask channel, including its sparse default, rather than its composited coverage.
-fn sample_layer_mask(surface: &photocraft_raster::Surface, canvas: photocraft_geom::Rect, at: [f64; 2], size: u32) -> Option<[f32; 3]> {
-    let rect = photocraft_engine::cmd::sample_cmds::sample_rect(at[0], at[1], size, canvas)?;
+fn sample_layer_mask(surface: &add_photo_raster::Surface, canvas: add_photo_geom::Rect, at: [f64; 2], size: u32) -> Option<[f32; 3]> {
+    let rect = add_photo_engine::cmd::sample_cmds::sample_rect(at[0], at[1], size, canvas)?;
     let mut sum = 0.0;
     for y in rect.y0..rect.y1 {
         for x in rect.x0..rect.x1 {

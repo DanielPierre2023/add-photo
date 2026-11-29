@@ -1,4 +1,5 @@
-use super::{PhotocraftApp, Tool, json};
+use super::{AddPhotoApp, Tool, json};
+use add_photo_engine::prefs::ToolbarCustomization;
 use craft::behavior::overlay::Side;
 use craft::color_ui::ui::{PairWell, SwatchPair, Well};
 use craft::ui::contract::{Bind, Gap, MemoProps, MemoView, Props as _, Show as _, ShowContainer as _, Tracked, clicked};
@@ -10,7 +11,6 @@ use craft::ui::rails::{
 use craft::ui::runtime::commands::CommandRef;
 use craft::ui::runtime::env::Label;
 use craft::ui::shell::ScreenModeButton;
-use photocraft_engine::prefs::ToolbarCustomization;
 
 use super::tool_commands;
 
@@ -70,7 +70,7 @@ pub(crate) fn toolbar_position(tool: Tool) -> usize {
 }
 
 /// Opens the Edit Toolbar drawer beside the rail. The rail's "…" button and the `edit.toolbar` command both come here.
-pub(crate) fn open_drawer(app: &mut PhotocraftApp) {
+pub(crate) fn open_drawer(app: &mut AddPhotoApp) {
     app.ui.toolbar_drawer = true;
 }
 
@@ -150,7 +150,7 @@ fn last_used(slots: &[ToolSlot<Tool>], group_tools: &[Tool]) -> LastUsed<Tool> {
 
 /// The cells of the toolbar's grid: its visible slots and the Edit Toolbar button. The dock column's width in steps goes
 /// up to this many content columns.
-pub(crate) fn cells(app: &PhotocraftApp) -> usize {
+pub(crate) fn cells(app: &AddPhotoApp) -> usize {
     visible_slots(&app.toolbar_slots.get(&app.session.prefs), &[]).len() + 1
 }
 
@@ -159,7 +159,7 @@ pub(crate) const QUICK_MASK: &str = "select.editInQuickMaskMode";
 
 /// Quick Mask as a rail button, the size of the tool buttons: a click runs Edit in Quick Mask Mode, and the button shows
 /// on while the active document is in Quick Mask.
-fn quick_mask_button(app: &PhotocraftApp, ui: &mut egui::Ui) {
+fn quick_mask_button(app: &AddPhotoApp, ui: &mut egui::Ui) {
     let on = app.session.active().is_some_and(|s| s.doc.quick_mask.is_some());
     let tools = [RailTool::new(0_u8, CommandRef::new(QUICK_MASK))];
     let _ = FlyoutButton::new(&tools, &0).id_salt("quick-mask").selected(on).show(ui);
@@ -191,24 +191,24 @@ struct FooterProps<'a> {
     version: u64,
     columns: usize,
     #[memo_props(covered_by = "version", reason = "the footer's version holds everything the footer shows of the app")]
-    app: &'a mut PhotocraftApp,
+    app: &'a mut AddPhotoApp,
 }
 
 /// The rail's footer, a memoized view: it replays while [`region_versions::toolbar_footer`](super::region_versions::toolbar_footer)
 /// holds and no input reaches it. The rail replays its tool buttons but calls its footer every pass, and running the
 /// chips and the two buttons was more than half of the toolbar's time in a frame whose pointer only moved over the
 /// canvas (#15493).
-fn footer(app: &mut PhotocraftApp, ui: &mut egui::Ui, rail: RailFooter) {
+fn footer(app: &mut AddPhotoApp, ui: &mut egui::Ui, rail: RailFooter) {
     let version = super::region_versions::toolbar_footer(app);
     let props = FooterProps { version, columns: rail.columns, app };
     let _ =
-        MemoView::new("photocraft.toolbar_footer", props, |props: &mut FooterProps<'_>, ui: &mut egui::Ui| footer_now(props.app, ui, props.columns)).show(ui);
+        MemoView::new("add_photo.toolbar_footer", props, |props: &mut FooterProps<'_>, ui: &mut egui::Ui| footer_now(props.app, ui, props.columns)).show(ui);
 }
 
 /// The footer's content: the colour chips, then the Quick Mask and Screen Mode buttons.
-fn footer_now(app: &mut PhotocraftApp, ui: &mut egui::Ui, columns: usize) {
+fn footer_now(app: &mut AddPhotoApp, ui: &mut egui::Ui, columns: usize) {
     color_chips(app, ui);
-    let modes = |ui: &mut egui::Ui, app: &mut PhotocraftApp| {
+    let modes = |ui: &mut egui::Ui, app: &mut AddPhotoApp| {
         quick_mask_button(app, ui);
         ScreenModeButton::new(app.ui.view.screen_mode).show(ui);
     };
@@ -252,7 +252,7 @@ impl PartialEq for MeasureKey {
 /// The dock asks for it on every frame before it shows the rail, and a measuring run of the rail (every tool button
 /// and the footer, each resolving its command) was the largest part of the UI pass (#15493). The last height is kept
 /// with what it depends on ([`MeasureKey`]) and measured again only when one of them changes.
-pub(crate) fn measure(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
+pub(crate) fn measure(app: &mut AddPhotoApp, ui: &egui::Ui, width: f32) -> f32 {
     thread_local! {
         static LAST: std::cell::RefCell<Option<(MeasureKey, f32)>> = const { std::cell::RefCell::new(None) };
     }
@@ -279,7 +279,7 @@ pub(crate) fn measure(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32
 }
 
 /// [`measure`] without the kept height: a measuring run of the rail.
-fn measure_now(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
+fn measure_now(app: &mut AddPhotoApp, ui: &egui::Ui, width: f32) -> f32 {
     let slots = app.toolbar_slots.get(&app.session.prefs);
     let remembered = app.toolbar_slots.remembered(last_used(&slots, &app.ui.group_tools));
     let current = app.ui.tool;
@@ -293,7 +293,7 @@ fn measure_now(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
 ///
 /// A frame can run this twice. Every outcome comes from the pass's own widgets (a click, a drop), and the slots and
 /// remembered tools are read again at the start of each pass, so a second pass applies only its own input.
-pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn toolbar(app: &mut AddPhotoApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let slots = app.toolbar_slots.get(&app.session.prefs);
     let remembered = app.toolbar_slots.remembered(last_used(&slots, &app.ui.group_tools));
@@ -334,7 +334,7 @@ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// The Edit Toolbar drawer beside the rail: its tool list, and the arrangement edits saved through `edit.toolbar`.
 fn show_drawer(
-    app: &mut PhotocraftApp,
+    app: &mut AddPhotoApp,
     ui: &mut egui::Ui,
     ctx: &egui::Context,
     slots: &[ToolSlot<Tool>],
@@ -378,7 +378,7 @@ fn show_drawer(
 /// Photoshop's foreground / background colour chips: `SwatchPair` in host-picker mode, the
 /// foreground in front, Default Colors (D) and Switch Colors (X) over them, centred in the tool
 /// column.
-fn chip_pair<'a>(app: &PhotocraftApp, active: &'a mut Well) -> SwatchPair<'a> {
+fn chip_pair<'a>(app: &AddPhotoApp, active: &'a mut Well) -> SwatchPair<'a> {
     let tools = &app.session.tools;
     let wells = [
         PairWell::new(tl!("Set foreground color"), crate::panels::color::srgba(tools.foreground)),
@@ -392,7 +392,7 @@ fn chip_pair<'a>(app: &PhotocraftApp, active: &'a mut Well) -> SwatchPair<'a> {
 }
 
 /// The colour chips: a click on a chip opens the Color Picker for that colour (Photoshop).
-pub(super) fn color_chips(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn color_chips(app: &mut AddPhotoApp, ui: &mut egui::Ui) {
     let mut active = Well::Primary;
     let Some(out) = Row::new().fill_width().align(RowAlign::Center).show(ui, |ui, _| chip_pair(app, &mut active).show(ui)).inner else { return };
     match out.clicked {
@@ -414,7 +414,7 @@ pub(super) fn color_chips(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Run Switch Colors or Default Colors from the chips. As in Photoshop, characters highlighted
 /// in the type layer being edited take the new foreground colour, like picking one (#5690).
-fn chip_command(app: &mut PhotocraftApp, id: &str) {
+fn chip_command(app: &mut AddPhotoApp, id: &str) {
     if app.run(id, json!({})).is_ok() {
         crate::type_tool::foreground_changed(app);
     }

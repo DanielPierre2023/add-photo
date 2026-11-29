@@ -288,7 +288,8 @@ mod tests {
         let mut gray = doc();
         gray.mode = add_photo_doc::ColorMode::Grayscale;
         gray.icc_profile = Some(add_photo_engine::color_cmds::working_profile(gray.mode).to_bytes());
-        assert_eq!(profile_name(&gray), "Dot Gain 20%-compatible (gamma 1.732, ADD Photo)");
+        // The built-in profile names come from craft-libs (crates/cms), which still says PhotoCraft.
+        assert_eq!(profile_name(&gray), "Dot Gain 20%-compatible (gamma 1.732, PhotoCraft)");
 
         let mut custom = (*add_photo_engine::color_cmds::working_profile(add_photo_doc::ColorMode::Cmyk)).clone();
         custom.description = "ADD Photo Studio CMYK".into();

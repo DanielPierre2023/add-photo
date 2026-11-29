@@ -11,7 +11,7 @@
 //! Levels: `info` for ADD Photo's own crates, `warn` for everything else (wgpu and naga are
 //! chatty). `RUST_LOG` replaces that with env_logger-style directives: `debug`,
 //! `warn,add_photo_gpu=trace`, `wgpu_core=info`. A directive ending in `*` matches every target
-//! that starts with it (`add-photo*=debug`).
+//! that starts with it (`add_photo*=debug`).
 //!
 //! Records logged before the settings directory is known are kept (up to [`MAX_PENDING`]) and
 //! written once the file is attached. Writing never panics: a file that can't be created or
@@ -34,7 +34,7 @@ pub const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
 /// Records kept in memory until the log file is attached.
 pub const MAX_PENDING: usize = 512;
 /// The built-in filter when `RUST_LOG` is unset or empty.
-pub const DEFAULT_FILTER: &str = "warn,add-photo*=info";
+pub const DEFAULT_FILTER: &str = "warn,add_photo*=info";
 
 /// Per-target level filter parsed from env_logger-style directives.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -417,8 +417,8 @@ mod tests {
     #[test]
     fn the_default_filter_shows_add_photo_info_and_other_crates_warnings() {
         let f = Filter::parse(DEFAULT_FILTER);
-        assert_eq!(f.level_for("add-photo"), LevelFilter::Info);
-        assert_eq!(f.level_for("add-photo::gpu_startup"), LevelFilter::Info);
+        assert_eq!(f.level_for("add_photo"), LevelFilter::Info);
+        assert_eq!(f.level_for("add_photo::gpu_startup"), LevelFilter::Info);
         assert_eq!(f.level_for("add_photo_gpu::health"), LevelFilter::Info);
         assert_eq!(f.level_for("wgpu_core::device"), LevelFilter::Warn);
         assert_eq!(f.level_for("naga"), LevelFilter::Warn);
@@ -444,7 +444,7 @@ mod tests {
     fn hostile_specs_never_panic_and_fall_back_sensibly() {
         for spec in ["", ",,,", "=", "=debug", "add-photo=", "nonsense=loud", "🦀=info", "*", "a=b=c", "warn,,add-photo=DEBUG"] {
             let f = Filter::parse(spec);
-            let _ = f.level_for("add-photo");
+            let _ = f.level_for("add_photo");
             let _ = f.max();
         }
         assert_eq!(Filter::parse("warn,,add-photo=DEBUG").level_for("add-photo"), LevelFilter::Debug);
@@ -579,8 +579,8 @@ mod tests {
     #[test]
     fn a_line_carries_time_level_thread_target_and_message() {
         assert_eq!(
-            format_line("2026-10-08T07:59:17.728Z", log::Level::Warn, "main", "add-photo::gpu_startup", "GPU startup marker: denied"),
-            "2026-10-08T07:59:17.728Z WARN  [main] add-photo::gpu_startup: GPU startup marker: denied\n"
+            format_line("2026-10-08T07:59:17.728Z", log::Level::Warn, "main", "add_photo::gpu_startup", "GPU startup marker: denied"),
+            "2026-10-08T07:59:17.728Z WARN  [main] add_photo::gpu_startup: GPU startup marker: denied\n"
         );
         // A multi-line message (a panic with a backtrace) keeps its lines, indented; the record still ends in one newline.
         assert!(format_line("t", log::Level::Error, "w", "x", "a\nb\n").ends_with("x: a\n    b\n"));
@@ -640,14 +640,14 @@ mod tests {
         let record = |level, target: &'static str, msg: &'static str| {
             logger.log(&log::Record::builder().level(level).target(target).args(format_args!("{msg}")).build());
         };
-        record(log::Level::Info, "add-photo::app_dirs", "settings directory");
+        record(log::Level::Info, "add_photo::app_dirs", "settings directory");
         record(log::Level::Info, "wgpu_core::device", "too chatty");
         let path = logger.attach_dir(&dir).expect("attach");
         assert_eq!(path, dir.join(LOG_FILE));
         record(log::Level::Warn, "wgpu_hal::vulkan", "a real warning");
-        record(log::Level::Debug, "add-photo", "below info");
+        record(log::Level::Debug, "add_photo", "below info");
         let text = read(&path);
-        assert!(text.contains(" INFO  [") && text.contains("add-photo::app_dirs: settings directory\n"), "{text}");
+        assert!(text.contains(" INFO  [") && text.contains("add_photo::app_dirs: settings directory\n"), "{text}");
         assert!(text.contains("wgpu_hal::vulkan: a real warning\n"), "{text}");
         assert!(!text.contains("too chatty") && !text.contains("below info"), "{text}");
         assert!(logger.enabled(&log::Metadata::builder().level(log::Level::Info).target("add_photo_gpu").build()));

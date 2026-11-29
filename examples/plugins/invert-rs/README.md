@@ -20,7 +20,7 @@ a member of the ADD Photo workspace.
 ```sh
 # Into a running app (control channel) or the CLI, as a command:
 plugin.install {"path": "examples/plugins/invert-rs/target/wasm32-unknown-unknown/release/add_photo_plugin_invert.wasm"}
-plugin.run {"id": "org.add-photo.example.invert"}
+plugin.run {"id": "org.photocraft.example.invert"}
 ```
 
 Or copy the `.wasm` into the folder set in Edit › Preferences › Plug-ins (with *Use Additional

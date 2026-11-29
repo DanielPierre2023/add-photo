@@ -341,10 +341,10 @@ mod tests {
     #[test]
     fn misspellings_and_user_words() {
         let d = Dictionary::from_list("#10\nhello\nworld\nParis\n");
-        let text = "Hello wrld, Paris paris add-photo 42x";
+        let text = "Hello wrld, Paris paris addphoto 42x";
         let m: Vec<String> = d.misspellings(text, &none()).into_iter().map(|m| m.word).collect();
-        assert_eq!(m, vec!["wrld", "paris", "add-photo"]);
-        let user: HashSet<String> = ["add-photo".to_string()].into();
+        assert_eq!(m, vec!["wrld", "paris", "addphoto"]);
+        let user: HashSet<String> = ["addphoto".to_string()].into();
         assert_eq!(d.misspellings(text, &user).len(), 2);
         let mm = &d.misspellings(text, &none())[0];
         assert_eq!(&text[mm.start..mm.end], "wrld");

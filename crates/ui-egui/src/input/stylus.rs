@@ -123,7 +123,7 @@ impl StylusFeed {
 }
 
 fn feed_id() -> egui::Id {
-    egui::Id::unique("add-photo::stylus::feed")
+    egui::Id::unique("add_photo::stylus::feed")
 }
 
 /// Per-app stylus state.

@@ -129,7 +129,7 @@ pub(crate) mod params {
 
     /// The scope a family's dialog remembers its values under, and the scope [`move_memories`] moves the old value to.
     pub(super) fn memory_scope(key: &str) -> String {
-        format!("add-photo.{key}")
+        format!("add_photo.{key}")
     }
 
     /// Opens the parameter dialog `key` over `fields`, built by `build`. The dialog edits its own history (Cmd+Z steps

@@ -383,10 +383,10 @@ mod tests {
 
     #[test]
     fn lists_changes_and_learns_words() {
-        let (mut s, id) = session("Teh quick brwon fox, teh end. ADD Photo");
+        let (mut s, id) = session("Teh quick brwon fox, teh end. AddPhoto");
         let r = s.execute("edit.checkSpelling", json!({})).unwrap();
         let words: Vec<&str> = r["misspellings"].as_array().unwrap().iter().map(|m| m["word"].as_str().unwrap()).collect();
-        assert_eq!(words, vec!["Teh", "brwon", "teh", "ADD Photo"]);
+        assert_eq!(words, vec!["Teh", "brwon", "teh", "AddPhoto"]);
         let first = &r["misspellings"][0];
         assert_eq!((first["start"].as_u64(), first["end"].as_u64()), (Some(0), Some(3)));
         assert_eq!(first["suggestions"][0], "The");
@@ -395,7 +395,7 @@ mod tests {
         assert!(s.execute("edit.checkSpelling", json!({"action": "change", "layer": id, "start": 0, "end": 3, "word": "Teh", "replace": "X"})).is_err());
         let r = s.execute("edit.checkSpelling", json!({"action": "changeAll", "word": "brwon", "replace": "brown"})).unwrap();
         assert_eq!(r["changed"], 1);
-        assert_eq!(text_of(&s, id), "The quick brown fox, teh end. ADD Photo");
+        assert_eq!(text_of(&s, id), "The quick brown fox, teh end. AddPhoto");
         // One undo step per change.
         s.execute("edit.undo", json!({})).unwrap();
         assert!(text_of(&s, id).contains("brwon"));
@@ -403,11 +403,11 @@ mod tests {
         // Ignore All and Add to Dictionary.
         let r = s.execute("edit.checkSpelling", json!({"ignore": ["teh"]})).unwrap();
         assert_eq!(r["count"], 1);
-        s.execute("edit.checkSpelling", json!({"action": "addToDictionary", "word": "ADD Photo"})).unwrap();
-        assert_eq!(s.prefs().user_dictionary, vec!["ADD Photo".to_string()]);
+        s.execute("edit.checkSpelling", json!({"action": "addToDictionary", "word": "AddPhoto"})).unwrap();
+        assert_eq!(s.prefs().user_dictionary, vec!["AddPhoto".to_string()]);
         let r = s.execute("edit.checkSpelling", json!({})).unwrap();
         assert_eq!(r["count"], 1);
-        s.execute("edit.checkSpelling", json!({"action": "removeFromDictionary", "word": "add-photo"})).unwrap();
+        s.execute("edit.checkSpelling", json!({"action": "removeFromDictionary", "word": "addphoto"})).unwrap();
         assert!(s.prefs().user_dictionary.is_empty());
         assert!(s.execute("edit.checkSpelling", json!({"action": "bogus"})).is_err());
         let r = s.execute("edit.checkSpelling", json!({"action": "suggest", "word": "recieve"})).unwrap();
@@ -430,8 +430,8 @@ mod tests {
         s.execute("edit.checkSpelling", json!({"action": "change", "layer": id, "start": 0, "end": 3, "word": "Teh", "replace": "The"})).unwrap();
         s.execute("edit.checkSpelling", json!({"action": "changeAll", "word": "brwon", "replace": "brown"})).unwrap();
         s.execute("edit.checkSpelling", json!({"action": "suggest", "word": "recieve"})).unwrap();
-        s.execute("edit.checkSpelling", json!({"action": "addToDictionary", "word": "ADD Photo"})).unwrap();
-        s.execute("edit.checkSpelling", json!({"action": "removeFromDictionary", "word": "ADD Photo"})).unwrap();
+        s.execute("edit.checkSpelling", json!({"action": "addToDictionary", "word": "AddPhoto"})).unwrap();
+        s.execute("edit.checkSpelling", json!({"action": "removeFromDictionary", "word": "AddPhoto"})).unwrap();
         // The dialog closing.
         s.execute("edit.checkSpelling", json!({"allLayers": true, "suggestions": 8})).unwrap();
         s.execute("actions.stop", json!({})).unwrap();

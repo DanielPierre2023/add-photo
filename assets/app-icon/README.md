@@ -17,6 +17,7 @@ repository's MIT OR Apache-2.0 license; the ADD name and mark are ADD Individual
 - `add-photo-1024.png`, `add-photo.ico` (16–256 px), `add-photo.icns`: renders for the platforms.
 - `hicolor/<size>/apps/com.addindividualsolutions.add-photo.png`: Linux theme icons, 16–512 px.
 
-- `add-photo-nightly*`: the same mark, for development builds.
+- `add-photo-nightly*`: the same mark on a charcoal tile (`#1C1C24`), for development builds, so a
+  development build is told apart in the taskbar and Dock.
 
 All renders come from the same geometry as the SVG.

@@ -1,5 +1,5 @@
-//! The ADD Photo brand mark at the left of the title bar: the app icon (the kitsune,
-//! `assets/app-icon/`, see its README), where Photoshop shows its "Ps" tile. The PNG carries the
+//! The ADD Photo brand mark at the left of the title bar: the plain ADD mark (`assets/app-icon/`,
+//! see its README; the app icon's PHOTO label is unreadable at title-bar size), where Photoshop shows its "Ps" tile. The PNG carries the
 //! icon's rounded corners; the framework `Picture` stores the decoded image once and draws it at the
 //! title bar's icon size.
 
@@ -8,7 +8,7 @@ use craft::ui::display::Picture;
 use egui::Color32;
 
 /// 128 px: sharp at 20 pt on a 3× display.
-const ICON_PNG: &[u8] = include_bytes!("../../../../assets/app-icon/hicolor/128x128/apps/com.addindividualsolutions.add-photo.png");
+const ICON_PNG: &[u8] = include_bytes!("../../../../assets/app-icon/add-photo-small-128.png");
 
 /// The key the picture store keeps the decoded icon under.
 const KEY: u64 = 0x7068_6f74_6f63_7266;

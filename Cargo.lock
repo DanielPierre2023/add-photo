@@ -114,7 +114,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-automation",
  "add-photo-color",
@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-algo"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-geom",
@@ -189,7 +189,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-automation"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-compose",
@@ -221,7 +221,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-cli"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-automation",
  "add-photo-doc",
@@ -248,7 +248,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-color"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "craft-cms",
  "craft-tracked",
@@ -258,7 +258,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-compose"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-doc",
@@ -274,7 +274,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-doc"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-geom",
@@ -287,7 +287,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-engine"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-algo",
  "add-photo-color",
@@ -319,7 +319,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-engine-core"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-algo",
  "add-photo-color",
@@ -369,7 +369,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-engine-paint"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-algo",
  "add-photo-color",
@@ -388,7 +388,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-engine-vector"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-algo",
  "add-photo-color",
@@ -417,7 +417,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-format"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-doc",
@@ -443,7 +443,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-geom"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "craft-tracked",
  "craft-ui-macros",
@@ -452,7 +452,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-gpu"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-algo",
  "add-photo-color",
@@ -473,7 +473,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-io"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-algo",
  "add-photo-color",
@@ -520,14 +520,14 @@ dependencies = [
 
 [[package]]
 name = "add-photo-ipp"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "craft-ipp",
 ]
 
 [[package]]
 name = "add-photo-oil-round-proof"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-algo",
  "rayon",
@@ -535,7 +535,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-ops"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-doc",
  "craft-tracked",
@@ -544,7 +544,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-paint"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-geom",
@@ -561,7 +561,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-plugins"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-geom",
@@ -577,7 +577,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-raster"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-geom",
@@ -595,7 +595,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-raw"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-raw",
  "craft-develop",
@@ -610,7 +610,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-tablet"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "block2 0.6.2",
  "log",
@@ -626,7 +626,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-testkit"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "memory-stats",
  "serde_json",
@@ -635,7 +635,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-text"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-doc",
@@ -653,7 +653,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-ui-egui"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-algo",
  "add-photo-color",
@@ -698,7 +698,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-vector"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-color",
  "add-photo-doc",
@@ -709,7 +709,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-web"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "add-photo-doc",
  "add-photo-engine",
@@ -732,7 +732,7 @@ dependencies = [
 
 [[package]]
 name = "add-photo-web-boot"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "flate2",
  "js-sys",
@@ -11130,7 +11130,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.23.1"
+version = "0.23.2"
 dependencies = [
  "chrono",
  "craft",
